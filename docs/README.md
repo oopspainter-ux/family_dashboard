@@ -53,7 +53,7 @@
 | WU-03 | 사진 저장소 + 실시간 발행 설정 | ✅ | `wu-03-storage-realtime` (PR #5) | [WU-03](handoff/WU-03.md) |
 | WU-04 | 백엔드 기반 (보안·인증·가족 생성·초대) | ✅ | `wu-04-backend-core` (PR #6) | [WU-04](handoff/WU-04.md) |
 | WU-05 | 기능 CRUD API | ✅ | `wu-05-crud-api` (PR #7) | [WU-05](handoff/WU-05.md) |
-| WU-06 | 외부 연동 (날씨·NEIS·iCal) | ✅ | `wu-06-external` (PR 검토 대기) | [WU-06](handoff/WU-06.md) |
+| WU-06 | 외부 연동 (날씨·NEIS·iCal) | ✅ | `wu-06-external` (PR #8) | [WU-06](handoff/WU-06.md) |
 | WU-07 | 대시보드 집계 API | ⬜ | | |
 | WU-08 | 사진 API + 탈퇴·가족 삭제 | ⬜ | | |
 | WU-09 | 프론트 기반 (로그인·가입·온보딩) | ⬜ | | |
