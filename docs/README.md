@@ -52,7 +52,7 @@
 | WU-02 | 기능 테이블 + RLS + 샘플 데이터 | ✅ | `wu-02-db-features` (PR #4) | [WU-02](handoff/WU-02.md) |
 | WU-03 | 사진 저장소 + 실시간 발행 설정 | ✅ | `wu-03-storage-realtime` (PR #5) | [WU-03](handoff/WU-03.md) |
 | WU-04 | 백엔드 기반 (보안·인증·가족 생성·초대) | ✅ | `wu-04-backend-core` (PR #6) | [WU-04](handoff/WU-04.md) |
-| WU-05 | 기능 CRUD API | ✅ | `wu-05-crud-api` | [WU-05](handoff/WU-05.md) |
+| WU-05 | 기능 CRUD API | ✅ | `wu-05-crud-api` (PR #7) | [WU-05](handoff/WU-05.md) |
 | WU-06 | 외부 연동 (날씨·NEIS·iCal) | ⬜ | | |
 | WU-07 | 대시보드 집계 API | ⬜ | | |
 | WU-08 | 사진 API + 탈퇴·가족 삭제 | ⬜ | | |
