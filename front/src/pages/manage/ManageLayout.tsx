@@ -12,6 +12,7 @@ const LINKS = [
   { to: '/manage/memos', label: '메모' },
   { to: '/manage/anniversaries', label: '기념일' },
   { to: '/manage/calendars', label: '구글 캘린더' },
+  { to: '/manage/photos', label: '사진' },
   { to: '/manage/family', label: '가족 설정' },
   { to: '/manage/account', label: '계정' },
 ]

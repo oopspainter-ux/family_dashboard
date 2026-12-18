@@ -495,3 +495,48 @@
   font-weight: 800;
   color: var(--color-error);
 }
+
+/* 대기 중 슬라이드쇼 (WU-14): 화면 전체를 덮고, 누르면 대시보드로 돌아가요 */
+.slideshow {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.slideshow-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: slideshow-fade 1s ease-in;
+}
+
+.slideshow-clock {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1rem;
+  color: #fff;
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 80%);
+}
+
+@keyframes slideshow-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slideshow-photo {
+    animation: none;
+  }
+}

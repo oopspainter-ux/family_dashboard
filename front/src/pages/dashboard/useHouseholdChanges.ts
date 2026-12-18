@@ -9,10 +9,20 @@ import { CHANGE_EVENT, createBatcher, householdTopic, retryDelay } from '../../l
 //   (2초, 4초 … 최대 1분 간격). 브라우저가 다시 온라인이 되면 바로 시도해요.
 // - 끊겼다가 다시 연결되면, 그동안 놓친 변경이 있을 수 있으니 onChange를 한 번 불러요.
 // - 연결 여부와 상관없이 5분 새로고침은 useDashboard가 계속해요.
+// - onChange에는 그동안 바뀐 표 이름 모음을 넘겨요(WU-14: 사진·가족 설정만 따로 다시 받으려고).
+//   다시 연결된 경우처럼 무엇이 바뀌었는지 모르면 null이에요.
 
 export type RealtimeStatus = 'connecting' | 'live' | 'offline'
 
-export function useHouseholdChanges(householdId: string | null, onChange: () => void): RealtimeStatus {
+/** 바뀐 표 이름 모음. null이면 "모름(전부 다시 불러오기)". */
+export type ChangedTables = ReadonlySet<string> | null
+
+/** 바뀐 표 모음에 이 표가 들어 있을 수 있는지 (모르면 true) */
+export function mayHaveChanged(changed: ChangedTables, table: string): boolean {
+  return changed === null || changed.has(table)
+}
+
+export function useHouseholdChanges(householdId: string | null, onChange: (changed: ChangedTables) => void): RealtimeStatus {
   const [status, setStatus] = useState<RealtimeStatus>('connecting')
   const onChangeRef = useRef(onChange)
 
@@ -23,7 +33,18 @@ export function useHouseholdChanges(householdId: string | null, onChange: () => 
   useEffect(() => {
     if (!householdId) return
     const topic = householdTopic(householdId)
-    const batcher = createBatcher(() => onChangeRef.current())
+    // 1초 동안 모은 표 이름. null이면 무엇이 바뀌었는지 몰라요.
+    let pending: Set<string> | null = new Set()
+    const batcher = createBatcher(() => {
+      const changed = pending
+      pending = new Set()
+      onChangeRef.current(changed)
+    })
+    const note = (table: unknown) => {
+      if (pending === null) return
+      if (typeof table === 'string' && table) pending.add(table)
+      else pending = null
+    }
     let channel: RealtimeChannel | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let attempt = 0
@@ -59,7 +80,10 @@ export function useHouseholdChanges(householdId: string | null, onChange: () => 
       live = false
       const current = supabase
         .channel(topic, { config: { private: true } })
-        .on('broadcast', { event: CHANGE_EVENT }, () => batcher.trigger())
+        .on('broadcast', { event: CHANGE_EVENT }, (message: { payload?: { table?: unknown } }) => {
+          note(message.payload?.table)
+          batcher.trigger()
+        })
       channel = current
       current.subscribe((state) => {
         // 이미 버린 채널에서 오는 상태는 무시해요.
@@ -69,7 +93,10 @@ export function useHouseholdChanges(householdId: string | null, onChange: () => 
           live = true
           setStatus('live')
           // 다시 연결됐으면 끊긴 동안의 변경을 반영해요.
-          if (everSubscribed) batcher.trigger()
+          if (everSubscribed) {
+            pending = null
+            batcher.trigger()
+          }
           everSubscribed = true
         } else {
           // CLOSED, CHANNEL_ERROR, TIMED_OUT

@@ -15,6 +15,7 @@ import ListsPage from './pages/manage/ListsPage.tsx'
 import ManageLayout from './pages/manage/ManageLayout.tsx'
 import MealsPage from './pages/manage/MealsPage.tsx'
 import MemosPage from './pages/manage/MemosPage.tsx'
+import PhotosPage from './pages/manage/PhotosPage.tsx'
 import SignupPage from './pages/auth/SignupPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import OnboardingPage from './pages/onboarding/OnboardingPage.tsx'
@@ -23,7 +24,7 @@ import OnboardingPage from './pages/onboarding/OnboardingPage.tsx'
 // - /login, /signup: 로그인하지 않은 사용자만
 // - /onboarding: 로그인 + 가족 없음
 // - /, /manage/*: 로그인 + 가족 있음
-//   관리 화면 WU-11: events, kids, chores, meals. 나머지(WU-12·WU-14)는 아직 404예요.
+//   관리 화면 WU-11: events, kids, chores, meals / WU-12: lists, memos, anniversaries, calendars, family, account / WU-14: photos
 export function AppRoutes() {
   return (
     <Routes>
@@ -48,6 +49,7 @@ export function AppRoutes() {
               <Route path="memos" element={<MemosPage />} />
               <Route path="anniversaries" element={<AnniversariesPage />} />
               <Route path="calendars" element={<CalendarsPage />} />
+              <Route path="photos" element={<PhotosPage />} />
               <Route path="family" element={<FamilyPage />} />
               <Route path="account" element={<AccountPage />} />
               <Route path="*" element={<NotFoundPage />} />

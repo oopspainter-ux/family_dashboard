@@ -101,10 +101,10 @@ describe('보호 라우트', () => {
     expect(currentPath()).toBe('/manage/meals')
   })
 
-  it('없는 관리 경로(/manage/photos 등 아직 없는 화면)는 404', async () => {
+  it('없는 관리 경로(/manage/nothing)는 404', async () => {
     mock.__setSession(fakeSession())
     fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))
-    renderAt('/manage/photos')
+    renderAt('/manage/nothing')
     expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeTruthy()
   })
 

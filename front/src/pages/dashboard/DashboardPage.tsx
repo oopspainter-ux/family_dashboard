@@ -6,13 +6,15 @@ import { api, ApiError, errorMessage } from '../../lib/api.ts'
 import { DEFAULT_TIMEZONE, parseFixedDate, zonedParts, type DashboardKid, type ListItem } from '../../lib/dashboard.ts'
 import { CalendarPart, Clock, KidsPart, LifePart, ListsPart, MealsPart, Panel, PanelUnavailable, WeatherPart } from './panels.tsx'
 import { useDashboard } from './useDashboard.ts'
-import { useHouseholdChanges } from './useHouseholdChanges.ts'
+import { Slideshow } from './Slideshow.tsx'
+import { useSlideshowData } from './useSlideshowData.ts'
+import { mayHaveChanged, useHouseholdChanges, type ChangedTables } from './useHouseholdChanges.ts'
 import './dashboard.css'
 
 // / 대시보드 (PRD 3.1 B, TS §9): 벽 태블릿용 가로 6칸.
 // - ?date=YYYY-MM-DD: 고정 날짜 보기 (샘플 데이터 확인용). 자정 전환을 하지 않아요.
 // - 실시간 반영(WU-13): 가족 채널 알림을 1초 모아 다시 불러와요. 끊긴 동안에도 5분 새로고침은 계속해요.
-// - 슬라이드쇼(WU-14)는 아직 없어요.
+// - 슬라이드쇼(WU-14): 대기 시간이 지나거나 야간이 되면 가족사진을 전체 화면으로 덮어요 (Slideshow.tsx).
 export default function DashboardPage() {
   const { meState } = useAuth()
   const timeZone = (meState.status === 'ready' && meState.me.household?.timezone) || DEFAULT_TIMEZONE
@@ -30,7 +32,17 @@ const ACTION_MESSAGE_MS = 8000
 
 function Dashboard({ fixedDate, timeZone, householdId }: { fixedDate: string | null; timeZone: string; householdId: string | null }) {
   const { data, error, loading, updatedAt, date, reload, patch } = useDashboard(fixedDate, timeZone)
-  const realtime = useHouseholdChanges(householdId, reload)
+  const slideshow = useSlideshowData()
+  const { reloadPhotos, reloadSettings } = slideshow
+  const onHouseholdChange = useCallback(
+    (changed: ChangedTables) => {
+      reload()
+      if (mayHaveChanged(changed, 'photos')) reloadPhotos()
+      if (mayHaveChanged(changed, 'households')) reloadSettings()
+    },
+    [reload, reloadPhotos, reloadSettings],
+  )
+  const realtime = useHouseholdChanges(householdId, onHouseholdChange)
   const realtimeOffline = householdId !== null && realtime === 'offline'
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [actionError, setActionError] = useState<string | null>(null)
@@ -173,6 +185,8 @@ function Dashboard({ fixedDate, timeZone, householdId }: { fixedDate: string | n
           {data ? <LifePart data={data} /> : <PanelUnavailable loading={loading} />}
         </Panel>
       </div>
+
+      <Slideshow data={slideshow} timeZone={timeZone} />
     </main>
   )
 }
