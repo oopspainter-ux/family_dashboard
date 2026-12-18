@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 // 환경 변수 검증. 값이 잘못되면 서버를 띄우지 않아요.
-// 비밀 값(SUPABASE_SECRET_KEY, NEIS_API_KEY)은 여기서 읽지 않아요: secret 키는 services/admin(WU-08)에서만 읽어요.
+// SUPABASE_SECRET_KEY는 여기서 읽지 않아요: secret 키는 services/admin(WU-08)에서만 읽어요.
+// NEIS_API_KEY(비밀)는 읽어서 services/neis에만 넘겨요. 비어 있으면 학교 검색·급식만 "설정 안 됨"으로 응답해요.
 const originSchema = z
   .url()
   .refine((value) => new URL(value).origin === value, { message: '경로 없이 origin만 적어요 (예: http://localhost:5173)' });
@@ -21,6 +22,10 @@ const envSchema = z.object({
         .filter(Boolean),
     )
     .pipe(z.array(originSchema)),
+  NEIS_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
 });
 
 export type AppConfig = {
@@ -29,6 +34,8 @@ export type AppConfig = {
   supabaseUrl: string;
   supabasePublishableKey: string;
   allowedOrigins: string[];
+  /** 비밀 값. 로그·응답에 넣지 않아요. */
+  neisApiKey?: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -45,5 +52,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     supabaseUrl: value.SUPABASE_URL,
     supabasePublishableKey: value.SUPABASE_PUBLISHABLE_KEY,
     allowedOrigins: value.ALLOWED_ORIGINS,
+    neisApiKey: value.NEIS_API_KEY,
   };
 }
