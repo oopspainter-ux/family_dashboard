@@ -42,7 +42,7 @@ insert into public.households (
   id, name, region_name, latitude, longitude, recycling_weekdays,
   slideshow_idle_minutes, slideshow_night_start, slideshow_night_end
 ) values
-  ('a0000000-0000-4000-8000-000000000001', '우리 가족', '서울특별시 마포구', 37.5663, 126.9019,
+  ('a0000000-0000-4000-8000-000000000001', '우리 가족', '인천광역시 연수구 송도3동', 37.3849, 126.6471,
    '{2,5}', 5, '22:00', '07:00'),
   ('b0000000-0000-4000-8000-000000000001', '옆집 가족', '부산광역시 해운대구', 35.1631, 129.1636,
    '{3}', 10, null, null);
