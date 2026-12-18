@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import type { ExternalServices } from '../services/index.js';
 import { calendarFeedsRouter } from './calendarFeeds.js';
 import { choresRouter } from './chores.js';
+import { dashboardRouter } from './dashboard.js';
 import {
   academiesRouter,
   anniversariesRouter,
@@ -46,6 +47,9 @@ export function apiV1Router(config: AppConfig, services: ExternalServices) {
   // 외부 연동 (WU-06): /weather, /geocode, /schools
   router.use('/calendar-feeds', calendarFeedsRouter());
   router.use(externalRouter(services));
+
+  // 대시보드 집계 (WU-07)
+  router.use('/dashboard', dashboardRouter(services));
 
   return router;
 }
