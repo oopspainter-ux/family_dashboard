@@ -27,7 +27,55 @@ export function createSupabaseMock() {
     }),
   }
 
-  return { auth, __setSession: setSession }
+  // 가짜 Realtime 채널: 테스트에서 알림(emit)과 연결 상태(setStatus)를 흉내 내요.
+  const channels: FakeChannel[] = []
+  const channel = vi.fn((topic: string, options?: { config?: { private?: boolean } }) => {
+    const ch = new FakeChannel(topic, options?.config?.private === true)
+    channels.push(ch)
+    return ch
+  })
+  const removeChannel = vi.fn(async (ch: FakeChannel) => {
+    ch.removed = true
+    return 'ok' as const
+  })
+
+  return { auth, channel, removeChannel, __setSession: setSession, __channels: channels }
+}
+
+type BroadcastHandler = (message: { event: string; payload: unknown }) => void
+
+export class FakeChannel {
+  removed = false
+  private handlers: { event: string; handler: BroadcastHandler }[] = []
+  private statusCallback: ((status: string, err?: Error) => void) | null = null
+
+  readonly topic: string
+  readonly isPrivate: boolean
+
+  constructor(topic: string, isPrivate: boolean) {
+    this.topic = topic
+    this.isPrivate = isPrivate
+  }
+
+  on(type: string, filter: { event: string }, handler: BroadcastHandler) {
+    if (type === 'broadcast') this.handlers.push({ event: filter.event, handler })
+    return this
+  }
+
+  subscribe(callback?: (status: string, err?: Error) => void) {
+    this.statusCallback = callback ?? null
+    return this
+  }
+
+  // 서버가 이 채널로 보낸 알림
+  emit(event: string, payload: unknown = {}) {
+    if (this.removed) return
+    for (const h of this.handlers) if (h.event === event) h.handler({ event, payload })
+  }
+
+  setStatus(status: 'SUBSCRIBED' | 'CLOSED' | 'CHANNEL_ERROR' | 'TIMED_OUT') {
+    this.statusCallback?.(status)
+  }
 }
 
 export function fakeSession(userId = 'user-1'): Session {

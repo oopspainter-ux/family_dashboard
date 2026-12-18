@@ -108,16 +108,11 @@ select ok(not has_function_privilege('anon', 'private.can_upload_photo_path(text
 -- ---------------------------------------------------------------------------
 -- 3. Realtime 발행 대상 (2)
 -- ---------------------------------------------------------------------------
-select set_eq(
+-- WU-13에서 Broadcast 방식으로 바꾸면서 가족 데이터 테이블을 발행에서 뺐어요 (04 테스트 참고).
+select is_empty(
   $$ select schemaname || '.' || tablename from pg_publication_tables
-     where pubname = 'supabase_realtime' $$,
-  array[
-    'public.households', 'public.household_members',
-    'public.events', 'public.calendar_feeds', 'public.timetable_entries', 'public.supplies',
-    'public.academy_schedules', 'public.chore_templates', 'public.chore_completions',
-    'public.meals', 'public.list_items', 'public.memos', 'public.anniversaries', 'public.photos'
-  ],
-  'supabase_realtime 발행 대상은 가족 데이터 테이블 14개');
+     where pubname = 'supabase_realtime' and schemaname = 'public' $$,
+  'supabase_realtime 발행에 public 테이블 없음 (WU-13: Broadcast 방식)');
 select ok(
   not exists (select 1 from pg_publication_tables
               where pubname = 'supabase_realtime' and tablename = 'household_invites'),
