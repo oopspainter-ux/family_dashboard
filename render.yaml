@@ -2,6 +2,7 @@
 # - 비밀 값(SUPABASE_SECRET_KEY, NEIS_API_KEY)은 sync: false로 두고, 사용자가 Render 대시보드에서 직접 넣어요.
 #   이 파일·코드·문서에는 비밀 값을 적지 않아요 (CLAUDE.md 4장).
 # - 여기 적힌 Supabase 주소와 publishable 키는 공개 값이에요 (프론트 빌드에도 들어가요).
+# - 서비스 이름에는 Blueprint가 붙인 꼬리표(-nz2i)가 붙어요. 실제 주소: family-dashboard-api-nz2i, family-dashboard-nz2i (.onrender.com)
 # - 서비스 주소가 바뀌면 ALLOWED_ORIGINS, VITE_API_BASE_URL, CSP의 connect-src를 함께 고쳐요.
 
 services:
@@ -28,7 +29,7 @@ services:
       - key: SUPABASE_PUBLISHABLE_KEY
         value: sb_publishable_YvtAg5C1QdG0Ym6clIIsbA_QMCKsGR1
       - key: ALLOWED_ORIGINS
-        value: https://family-dashboard.onrender.com
+        value: https://family-dashboard-nz2i.onrender.com
       # 비밀 값: 사용자가 대시보드에서 입력
       - key: SUPABASE_SECRET_KEY
         sync: false
@@ -52,7 +53,7 @@ services:
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
         value: sb_publishable_YvtAg5C1QdG0Ym6clIIsbA_QMCKsGR1
       - key: VITE_API_BASE_URL
-        value: https://family-dashboard-api.onrender.com
+        value: https://family-dashboard-api-nz2i.onrender.com
     # SPA 라우팅: 없는 파일 경로는 index.html로 (TS §9)
     routes:
       - type: rewrite
@@ -62,7 +63,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://oswyqeidoplznmqxcdcb.supabase.co; connect-src 'self' https://family-dashboard-api.onrender.com https://oswyqeidoplznmqxcdcb.supabase.co wss://oswyqeidoplznmqxcdcb.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://oswyqeidoplznmqxcdcb.supabase.co; connect-src 'self' https://family-dashboard-api-nz2i.onrender.com https://oswyqeidoplznmqxcdcb.supabase.co wss://oswyqeidoplznmqxcdcb.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       - path: /*
         name: X-Frame-Options
         value: DENY
