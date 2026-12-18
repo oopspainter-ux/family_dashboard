@@ -8,6 +8,12 @@ const LINKS = [
   { to: '/manage/kids', label: '아이' },
   { to: '/manage/chores', label: '할 일' },
   { to: '/manage/meals', label: '저녁 메뉴' },
+  { to: '/manage/lists', label: '장보기·할 일' },
+  { to: '/manage/memos', label: '메모' },
+  { to: '/manage/anniversaries', label: '기념일' },
+  { to: '/manage/calendars', label: '구글 캘린더' },
+  { to: '/manage/family', label: '가족 설정' },
+  { to: '/manage/account', label: '계정' },
 ]
 
 export default function ManageLayout() {
