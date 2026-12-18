@@ -5,11 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../../auth/authContext.ts'
 import type { Dashboard } from '../../lib/dashboard.ts'
 import { supabase } from '../../lib/supabase.ts'
-import { fakeSession } from '../../test/supabaseMock.ts'
+import { fakeSession, type FakeChannel } from '../../test/supabaseMock.ts'
 import DashboardPage from './DashboardPage.tsx'
+import { CHANGE_DELAY_MS, RETRY_BASE_MS } from '../../lib/realtime.ts'
 import { DATE_CHECK_INTERVAL_MS, REFRESH_INTERVAL_MS } from './useDashboard.ts'
 
-type MockedSupabase = typeof supabase & { __setSession: (s: ReturnType<typeof fakeSession> | null) => void }
+type MockedSupabase = typeof supabase & {
+  __setSession: (s: ReturnType<typeof fakeSession> | null) => void
+  __channels: FakeChannel[]
+}
 const mock = supabase as unknown as MockedSupabase
 
 // seed.sql "우리 가족"을 2026-12-18(금)로 옮긴 모양 (WU-07 스냅숏과 같은 구조, 줄인 것)
@@ -440,5 +444,117 @@ describe('새로고침과 자정 전환', () => {
       await vi.advanceTimersByTimeAsync(60_000 + DATE_CHECK_INTERVAL_MS)
     })
     expect(new Set(dashboardCalls().map(([u]) => u))).toEqual(new Set(['http://api.test/api/v1/dashboard?date=2026-12-01']))
+  })
+})
+
+describe('실시간 반영 (WU-13)', () => {
+  const TIMERS = { toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] as const }
+  const flush = (ms = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+    })
+  const liveChannels = () => mock.__channels.filter((c) => !c.removed)
+
+  beforeEach(() => {
+    mock.__channels.length = 0
+  })
+
+  it('자기 가족 비공개 채널을 구독하고, 알림 여러 개를 1초 뒤 한 번의 다시 불러오기로 묶어요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    renderAt('/?date=2026-12-18')
+    await flush()
+    expect(dashboardCalls()).toHaveLength(1)
+    expect(liveChannels().map((c) => [c.topic, c.isPrivate])).toEqual([['household:h-1', true]])
+
+    const ch = liveChannels()[0]
+    await act(async () => ch.setStatus('SUBSCRIBED'))
+    ch.emit('change', { table: 'list_items', op: 'delete' })
+    ch.emit('change', { table: 'memos', op: 'insert' })
+    await flush(CHANGE_DELAY_MS - 100)
+    ch.emit('change', { table: 'memos', op: 'update' })
+    expect(dashboardCalls()).toHaveLength(1)
+    await flush(100)
+    expect(dashboardCalls()).toHaveLength(2)
+    // 고정 날짜 보기에서도 같은 날짜로 다시 불러와요
+    expect(dashboardCalls().at(-1)?.[0]).toBe('http://api.test/api/v1/dashboard?date=2026-12-18')
+    await flush(CHANGE_DELAY_MS * 3)
+    expect(dashboardCalls()).toHaveLength(2)
+  })
+
+  it('다른 이벤트 이름은 무시해요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    renderAt('/?date=2026-12-18')
+    await flush()
+    const ch = liveChannels()[0]
+    await act(async () => ch.setStatus('SUBSCRIBED'))
+    ch.emit('something-else')
+    await flush(CHANGE_DELAY_MS * 2)
+    expect(dashboardCalls()).toHaveLength(1)
+  })
+
+  it('연결이 끊기면 안내하고 다시 연결하며, 다시 연결되면 한 번 다시 불러와요. 5분 새로고침은 계속돼요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    renderAt('/?date=2026-12-18')
+    await flush()
+    const first = liveChannels()[0]
+    await act(async () => first.setStatus('SUBSCRIBED'))
+    expect(screen.queryByText(/실시간 연결이 끊겨/)).toBeNull()
+
+    await act(async () => first.setStatus('CHANNEL_ERROR'))
+    expect(screen.getByText(/실시간 연결이 끊겨/)).toBeTruthy()
+
+    // 끊긴 동안에도 5분 새로고침
+    await flush(REFRESH_INTERVAL_MS)
+    const afterRefresh = dashboardCalls().length
+    expect(afterRefresh).toBe(2)
+    // 2초 뒤 첫 재시도는 이미 지났어요: 옛 채널은 지우고 새 채널을 만들어요
+    expect(first.removed).toBe(true)
+    const second = liveChannels()
+    expect(second).toHaveLength(1)
+    expect(second[0].topic).toBe('household:h-1')
+
+    await act(async () => second[0].setStatus('SUBSCRIBED'))
+    await flush(CHANGE_DELAY_MS)
+    expect(dashboardCalls()).toHaveLength(afterRefresh + 1)
+    expect(screen.queryByText(/실시간 연결이 끊겨/)).toBeNull()
+  })
+
+  it('다시 연결 시도는 점점 간격을 늘려요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    renderAt('/?date=2026-12-18')
+    await flush()
+    await act(async () => liveChannels()[0].setStatus('TIMED_OUT'))
+    await flush(RETRY_BASE_MS)
+    expect(mock.__channels).toHaveLength(2)
+    await act(async () => liveChannels()[0].setStatus('CHANNEL_ERROR'))
+    await flush(RETRY_BASE_MS)
+    expect(mock.__channels).toHaveLength(2) // 두 번째는 4초
+    await flush(RETRY_BASE_MS)
+    expect(mock.__channels).toHaveLength(3)
+  })
+
+  it('브라우저가 다시 온라인이 되면 바로 다시 연결해요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    renderAt('/?date=2026-12-18')
+    await flush()
+    await act(async () => liveChannels()[0].setStatus('CLOSED'))
+    expect(mock.__channels).toHaveLength(1)
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(mock.__channels).toHaveLength(2)
+    expect(liveChannels()).toHaveLength(1)
+  })
+
+  it('화면을 떠나면 채널을 지워요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    const view = renderAt('/?date=2026-12-18')
+    await flush()
+    const ch = liveChannels()[0]
+    view.unmount()
+    expect(ch.removed).toBe(true)
+    ch.emit('change')
+    await flush(CHANGE_DELAY_MS * 2)
+    expect(dashboardCalls()).toHaveLength(1)
   })
 })

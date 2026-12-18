@@ -3,7 +3,7 @@ import { api, errorMessage } from '../../lib/api.ts'
 import { isDashboard, todayIn, type Dashboard } from '../../lib/dashboard.ts'
 
 // 대시보드 데이터 불러오기 (PRD B-7, TS §9)
-// - 5분마다 다시 불러와요. (실시간 반영은 WU-13에서 더해요.)
+// - 5분마다 다시 불러와요. 실시간 알림(useHouseholdChanges)이 오면 reload()로 다시 불러와요.
 // - 고정 날짜가 아니면, 가족 시간대의 날짜가 바뀌는 순간(자정) 새 날짜로 다시 불러와요.
 // - 다시 불러오기에 실패하면 마지막 데이터를 그대로 두고 오류 안내만 보여 줘요.
 

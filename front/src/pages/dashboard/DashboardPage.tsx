@@ -6,27 +6,32 @@ import { api, ApiError, errorMessage } from '../../lib/api.ts'
 import { DEFAULT_TIMEZONE, parseFixedDate, zonedParts, type DashboardKid, type ListItem } from '../../lib/dashboard.ts'
 import { CalendarPart, Clock, KidsPart, LifePart, ListsPart, MealsPart, Panel, PanelUnavailable, WeatherPart } from './panels.tsx'
 import { useDashboard } from './useDashboard.ts'
+import { useHouseholdChanges } from './useHouseholdChanges.ts'
 import './dashboard.css'
 
 // / 대시보드 (PRD 3.1 B, TS §9): 벽 태블릿용 가로 6칸.
 // - ?date=YYYY-MM-DD: 고정 날짜 보기 (샘플 데이터 확인용). 자정 전환을 하지 않아요.
-// - 실시간 반영(WU-13)과 슬라이드쇼(WU-14)는 아직 없어요.
+// - 실시간 반영(WU-13): 가족 채널 알림을 1초 모아 다시 불러와요. 끊긴 동안에도 5분 새로고침은 계속해요.
+// - 슬라이드쇼(WU-14)는 아직 없어요.
 export default function DashboardPage() {
   const { meState } = useAuth()
   const timeZone = (meState.status === 'ready' && meState.me.household?.timezone) || DEFAULT_TIMEZONE
+  const householdId = (meState.status === 'ready' && meState.me.household?.id) || null
   const [searchParams] = useSearchParams()
   const fixed = parseFixedDate(searchParams.get('date'))
 
   if (!fixed.ok) {
     return <ErrorScreen message="날짜 형식이 올바르지 않아요. 예: ?date=2026-12-18" />
   }
-  return <Dashboard fixedDate={fixed.date} timeZone={timeZone} />
+  return <Dashboard fixedDate={fixed.date} timeZone={timeZone} householdId={householdId} />
 }
 
 const ACTION_MESSAGE_MS = 8000
 
-function Dashboard({ fixedDate, timeZone }: { fixedDate: string | null; timeZone: string }) {
+function Dashboard({ fixedDate, timeZone, householdId }: { fixedDate: string | null; timeZone: string; householdId: string | null }) {
   const { data, error, loading, updatedAt, date, reload, patch } = useDashboard(fixedDate, timeZone)
+  const realtime = useHouseholdChanges(householdId, reload)
+  const realtimeOffline = householdId !== null && realtime === 'offline'
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [actionError, setActionError] = useState<string | null>(null)
   const busyRef = useRef(new Set<string>())
@@ -116,7 +121,7 @@ function Dashboard({ fixedDate, timeZone }: { fixedDate: string | null; timeZone
 
   return (
     <main className="dashboard" aria-label="가족 대시보드" aria-busy={loading && !data}>
-      {(error || fixedDate || stale || actionError) && (
+      {(error || fixedDate || stale || actionError || realtimeOffline) && (
         <div className="dashboard-notices">
           {fixedDate && <span className="notice notice-fixed">고정 날짜 보기: {fixedDate}</span>}
           {error && (
@@ -132,6 +137,11 @@ function Dashboard({ fixedDate, timeZone }: { fixedDate: string | null; timeZone
           {actionError && (
             <span className="notice notice-error" role="alert">
               {actionError}
+            </span>
+          )}
+          {realtimeOffline && (
+            <span className="notice notice-fixed" role="status">
+              실시간 연결이 끊겨 다시 연결하는 중이에요 (그동안 5분마다 새로고침)
             </span>
           )}
         </div>
