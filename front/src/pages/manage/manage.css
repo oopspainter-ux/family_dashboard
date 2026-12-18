@@ -1,0 +1,441 @@
+/* 관리 화면 (WU-11): 휴대폰(375px)에서도 쓸 수 있는 단순한 폼 */
+
+.manage-page {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+
+.manage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.manage-nav a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.manage-nav a.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.manage-nav .manage-nav-home {
+  border-style: dashed;
+}
+
+.manage-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.manage-main h1 {
+  margin: 0;
+}
+
+.manage-main h3 {
+  font-size: 1.05rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.manage-form,
+.manage-section {
+  gap: 0.85rem;
+}
+
+.manage-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.field select,
+.manage-main select,
+.meal-form input {
+  min-height: 52px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  min-width: 0;
+}
+
+.field input {
+  min-width: 0;
+  width: 100%;
+}
+
+.field-row,
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.field-row > .field {
+  flex: 1 1 140px;
+}
+
+.inline-form > .field {
+  flex: 0 1 auto;
+}
+
+.inline-form > .field.grow {
+  flex: 1 1 180px;
+}
+
+.inline-form > .field.narrow,
+.field.narrow {
+  max-width: 10rem;
+}
+
+.check-row,
+.radio-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.check-row input,
+.radio-row input {
+  width: 24px;
+  height: 24px;
+}
+
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.radio-row legend {
+  width: 100%;
+  padding: 0;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.button-danger {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.form-done {
+  margin: 0;
+  color: var(--color-ok);
+  font-weight: 600;
+}
+
+.manage-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* 목록 */
+.manage-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.manage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.manage-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid #c7c9cf;
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+
+.manage-list.compact .manage-item {
+  padding: 0.4rem 0.75rem;
+}
+
+.manage-item.editing {
+  border-color: var(--color-primary);
+  background: #eef3ff;
+}
+
+.manage-item.inactive {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.manage-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+
+.manage-list.compact .manage-item-body {
+  display: block;
+}
+
+.manage-item-meta {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.manage-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.member-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.member-dot {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 1px solid #0003;
+}
+
+/* 아이 */
+.kid-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.kid-tab {
+  min-height: 52px;
+  padding: 0 1.25rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kid-tab.active {
+  border-width: 3px;
+  border-color: var(--color-primary);
+  background: #eef3ff;
+}
+
+.kid-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.timetable-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.timetable-day h3 {
+  margin-top: 0;
+}
+
+/* 할 일 */
+.weekday-checks {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.weekday-checks legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+}
+
+.weekday-checks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.weekday-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.weekday-check input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.weekday-check.checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.weekday-check:focus-within {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.chores-kid + .chores-kid {
+  margin-top: 0.75rem;
+}
+
+/* 저녁 메뉴 */
+.meals-range-label {
+  font-weight: 700;
+}
+
+.meal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.meal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.meal-row.past {
+  opacity: 0.7;
+}
+
+.meal-form {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meal-row.today .meal-form input {
+  border-color: var(--color-primary);
+  border-width: 3px;
+}
+
+.meal-date {
+  font-weight: 700;
+}
+
+.today-badge {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  font-size: 0.8rem;
+}
+
+/* 휴대폰 (375px) */
+@media (max-width: 600px) {
+  .manage-page {
+    padding: 0.75rem 0.75rem 2.5rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+
+  .meal-form {
+    grid-template-columns: 1fr auto;
+  }
+
+  .meal-date {
+    grid-column: 1 / -1;
+  }
+
+  .inline-form > .field,
+  .inline-form > .field.narrow,
+  .field.narrow {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .manage-item-actions {
+    width: 100%;
+  }
+
+  .manage-item-actions .button {
+    flex: 1 1 0;
+  }
+
+  /* 짧은 목록(시간표·준비물·학원)은 버튼을 같은 줄에 작게 둬요. */
+  .manage-list.compact .manage-item {
+    flex-wrap: nowrap;
+  }
+
+  .manage-list.compact .manage-item-body {
+    flex: 1 1 auto;
+  }
+
+  .manage-list.compact .manage-item-actions {
+    width: auto;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .manage-list.compact .manage-item-actions .button {
+    flex: 0 0 auto;
+    padding: 0 0.6rem;
+  }
+}
