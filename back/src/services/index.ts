@@ -1,6 +1,7 @@
 import { createAirKoreaService } from './airkorea.js';
 import type { Fetcher } from './http.js';
 import { createIcalService } from './ical.js';
+import { createKmaService } from './kma.js';
 import { createNeisService } from './neis.js';
 import { createWeatherService } from './weather.js';
 
@@ -16,7 +17,9 @@ export interface ExternalServicesOptions {
 export function createExternalServices(opts: ExternalServicesOptions = {}) {
   const fetcher: Fetcher = opts.fetcher ?? ((input, init) => fetch(input, init));
   return {
-    weather: createWeatherService({ fetcher, now: opts.now }),
+    weather: createWeatherService({ fetcher }),
+    // 공공데이터포털 키 하나를 기상청·에어코리아에 같이 써요 (PRD Q-11·Q-12)
+    kma: createKmaService({ fetcher, apiKey: opts.airKoreaApiKey, now: opts.now }),
     air: createAirKoreaService({ fetcher, apiKey: opts.airKoreaApiKey, now: opts.now }),
     neis: createNeisService({ fetcher, apiKey: opts.neisApiKey, now: opts.now }),
     ical: createIcalService({ fetcher, now: opts.now }),

@@ -3,7 +3,7 @@ import { z } from 'zod';
 // 환경 변수 검증. 값이 잘못되면 서버를 띄우지 않아요.
 // SUPABASE_SECRET_KEY는 여기서 읽지 않아요: secret 키는 services/admin(WU-08)에서만 읽어요.
 // NEIS_API_KEY(비밀)는 읽어서 services/neis에만 넘겨요. 비어 있으면 학교 검색·급식만 "설정 안 됨"으로 응답해요.
-// AIRKOREA_API_KEY(비밀)는 services/airkorea에만 넘겨요. 비어 있으면 미세먼지 칸만 "불러오지 못함"이에요.
+// AIRKOREA_API_KEY(비밀, 공공데이터포털 키)는 services/airkorea·kma에만 넘겨요. 비어 있으면 날씨·미세먼지 칸만 "불러오지 못함"이에요.
 const originSchema = z
   .url()
   .refine((value) => new URL(value).origin === value, { message: '경로 없이 origin만 적어요 (예: http://localhost:5173)' });

@@ -51,7 +51,7 @@ export async function loadWeather(services: ExternalServices, region: Region) {
     return { weather: null, air_quality: null, errors };
   }
   const loc = { latitude: region.latitude, longitude: region.longitude, timezone: region.timezone };
-  const [weather, air] = await Promise.allSettled([services.weather.forecast(loc), services.air.airQuality(loc)]);
+  const [weather, air] = await Promise.allSettled([services.kma.forecast(loc), services.air.airQuality(loc)]);
   const pick = <T>(part: string, r: PromiseSettledResult<T>): T | null => {
     if (r.status === 'fulfilled') return r.value;
     logExternal(part, r.reason);

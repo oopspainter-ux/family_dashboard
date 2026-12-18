@@ -5,6 +5,9 @@ import { loadConfig } from '../src/config.js';
 import { dateIn } from '../src/lib/dates.js';
 import { RECENT_MEMOS } from '../src/routes/dashboard.js';
 import { createExternalServices } from '../src/services/index.js';
+
+// 기상청 가짜 응답(kma-*.json)은 2026-12-19 01시 무렵 것이라 시계를 그때로 맞춰요. (now는 캐시·발표 시각에만 써요)
+const KMA_NOW = () => Date.parse('2026-12-19T01:30:00+09:00');
 import { fakeFetcher, fixture, hang, json, text } from './helpers/fakeFetch.js';
 import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from './helpers/supabase.js';
 
@@ -14,7 +17,7 @@ import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from
 // 외부 응답(날씨·대기질·NEIS 급식·구글 iCal)은 모두 가짜예요. 가입 2번.
 
 const fake = fakeFetcher();
-const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key' });
+const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key', now: KMA_NOW });
 const app = createApp(loadConfig(), services);
 
 const created: TestUser[] = [];
@@ -36,7 +39,8 @@ const MOM_FEED =
   'https://calendar.google.com/calendar/ical/mom.test%40gmail.com/private-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/basic.ics';
 
 const setDefaultRoutes = () => {
-  fake.set('api.open-meteo.com/v1/forecast', () => json(fixture('open-meteo-forecast.json')));
+  fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst', () => json(fixture('kma-ncst.json')));
+  fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst', () => json(fixture('kma-vilage.json')));
   fake.set('apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList', () => json(fixture('airkorea-stations.json')));
   fake.set('apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty', () => json(fixture('airkorea-measure.json')));
   fake.set('open.neis.go.kr/hub/mealServiceDietInfo', () => json(fixture('neis-meal.json')));
@@ -247,7 +251,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  services.weather.clearCache();
+  services.kma.clearCache();
   services.air.clearCache();
   services.ical.clearCache();
   services.neis.clearCache();
@@ -434,7 +438,7 @@ describe('외부 연동 실패 → 그 칸만 오류', () => {
   it('외부가 응답하지 않아도(시간 초과) 나머지는 정상', { timeout: 30_000 }, async () => {
     fake.set('calendar.google.com', hang);
     fake.set('open.neis.go.kr/hub/mealServiceDietInfo', hang);
-    fake.set('api.open-meteo.com/v1/forecast', hang);
+    fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst', hang);
     const res = await dashboard(admin, D);
     expect(res.status).toBe(200);
     expect(res.body.errors.map((e: { part: string }) => e.part).sort()).toEqual(['calendar', 'school_meal', 'weather']);
@@ -451,13 +455,14 @@ describe('외부 연동 실패 → 그 칸만 오류', () => {
     expect(res.body.errors).toEqual([]);
   });
 
-  it('NEIS·에어코리아 키가 없으면 급식·미세먼지 칸만 오류', async () => {
-    const noKey = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher }));
+  it('NEIS·공공데이터포털 키가 없으면 날씨·급식·미세먼지 칸만 오류', async () => {
+    const noKey = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher, now: KMA_NOW }));
     const res = await request(noKey).get(`/api/v1/dashboard?date=${D}`).set(auth(admin));
     expect(res.status).toBe(200);
-    expect(res.body.errors.map((e: { part: string }) => e.part)).toEqual(['air_quality', 'school_meal']);
+    expect(res.body.errors.map((e: { part: string }) => e.part)).toEqual(['weather', 'air_quality', 'school_meal']);
     expect(res.body.air_quality).toBeNull();
-    expect(res.body.weather).not.toBeNull();
+    expect(res.body.weather).toBeNull();
+    expect(res.body.kids[0].chores).toHaveLength(2);
     expect(res.body.kids[0].school_meals).toBeNull();
   });
 
