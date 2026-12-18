@@ -38,6 +38,8 @@ export interface DashboardAirQuality {
   pm2_5_grade: AirGrade | null
   pm10_grade_label: string | null
   pm2_5_grade_label: string | null
+  /** 에어코리아 측정소 이름 (PRD Q-11) */
+  station_name: string | null
 }
 
 export interface DashboardMember {

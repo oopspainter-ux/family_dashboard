@@ -218,8 +218,15 @@
 
 .air {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   gap: 1rem;
   font-size: 1rem;
+}
+
+.air-station {
+  font-size: 0.8rem;
+  color: var(--color-muted);
 }
 
 .grade-good { color: var(--grade-good); }

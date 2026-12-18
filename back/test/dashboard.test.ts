@@ -14,7 +14,7 @@ import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from
 // 외부 응답(날씨·대기질·NEIS 급식·구글 iCal)은 모두 가짜예요. 가입 2번.
 
 const fake = fakeFetcher();
-const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key' });
+const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key' });
 const app = createApp(loadConfig(), services);
 
 const created: TestUser[] = [];
@@ -37,7 +37,8 @@ const MOM_FEED =
 
 const setDefaultRoutes = () => {
   fake.set('api.open-meteo.com/v1/forecast', () => json(fixture('open-meteo-forecast.json')));
-  fake.set('air-quality-api.open-meteo.com/v1/air-quality', () => json(fixture('open-meteo-air.json')));
+  fake.set('apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList', () => json(fixture('airkorea-stations.json')));
+  fake.set('apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty', () => json(fixture('airkorea-measure.json')));
   fake.set('open.neis.go.kr/hub/mealServiceDietInfo', () => json(fixture('neis-meal.json')));
   fake.set('calendar.google.com', () => text(fixture('google-basic.ics')));
 };
@@ -247,6 +248,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   services.weather.clearCache();
+  services.air.clearCache();
   services.ical.clearCache();
   services.neis.clearCache();
   fake.calls.length = 0;
@@ -449,11 +451,13 @@ describe('외부 연동 실패 → 그 칸만 오류', () => {
     expect(res.body.errors).toEqual([]);
   });
 
-  it('NEIS 키가 없으면 급식 칸만 오류', async () => {
+  it('NEIS·에어코리아 키가 없으면 급식·미세먼지 칸만 오류', async () => {
     const noKey = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher }));
     const res = await request(noKey).get(`/api/v1/dashboard?date=${D}`).set(auth(admin));
     expect(res.status).toBe(200);
-    expect(res.body.errors.map((e: { part: string }) => e.part)).toEqual(['school_meal']);
+    expect(res.body.errors.map((e: { part: string }) => e.part)).toEqual(['air_quality', 'school_meal']);
+    expect(res.body.air_quality).toBeNull();
+    expect(res.body.weather).not.toBeNull();
     expect(res.body.kids[0].school_meals).toBeNull();
   });
 

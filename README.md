@@ -7,7 +7,7 @@
 
 ## 기능
 
-- 시계, 날짜, 날씨, 미세먼지
+- 시계, 날짜, 날씨, 미세먼지(에어코리아)
 - 가족 캘린더 (구성원별 색 구분, 구글 캘린더 iCal 연결)
 - 아이 존: 오늘 시간표, 준비물, 학원 일정, 할 일 체크와 포인트
 - 오늘 급식(NEIS)과 저녁 메뉴
@@ -45,7 +45,7 @@ npm run dev:front                   # http://localhost:5173
 | 위치 | 변수 | 설명 |
 |---|---|---|
 | `back/.env` | `PORT`, `NODE_ENV`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ALLOWED_ORIGINS` | 공개 값 |
-| `back/.env` | `SUPABASE_SECRET_KEY`, `NEIS_API_KEY` | **비밀 값**. `.env`와 Render 환경 변수에만 둬요 |
+| `back/.env` | `SUPABASE_SECRET_KEY`, `NEIS_API_KEY`, `AIRKOREA_API_KEY` | **비밀 값**. `.env`와 Render 환경 변수에만 둬요 |
 | `front/.env` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL` | 빌드 결과에 들어가서 공개돼요. **공개 키만** |
 
 예시는 `back/.env.example`, `front/.env.example`에 있어요. `.env`는 Git에 올리지 않아요.

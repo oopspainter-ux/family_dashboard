@@ -56,11 +56,12 @@ function sample(date = '2026-12-18'): Dashboard {
     air_quality: {
       observed_at: '2026-12-18T08:00',
       pm10: 42,
-      pm2_5: 38.5,
+      pm2_5: 38,
       pm10_grade: 'moderate',
       pm2_5_grade: 'bad',
       pm10_grade_label: '보통',
       pm2_5_grade_label: '나쁨',
+      station_name: '송도',
     },
     week: {
       start: '2026-12-14',
@@ -194,6 +195,7 @@ describe('대시보드 6칸', () => {
     expect(within(clock).getByText('오늘').parentElement?.textContent).toBe('오늘 비 -2° / 6° · 비 70%')
     expect(within(clock).getByText('내일').parentElement?.textContent).toBe('내일 대체로 맑음 -4° / 4° · 비 10%')
     expect(within(clock).getByText('나쁨').className).toBe('grade-bad')
+    expect(within(clock).getByText('송도 측정소')).toBeTruthy()
     // ② 이번 주: 월~일 7줄, 여러 날 종일 일정은 걸친 날마다, 가족 전체는 "가족"
     const week = panel('이번 주 일정')
     expect(within(week).getAllByRole('listitem').filter((li) => li.classList.contains('week-day'))).toHaveLength(7)

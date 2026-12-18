@@ -1,5 +1,5 @@
 # Render Blueprint: 가족 대시보드 운영 배포 (WU-17, TS §10.2)
-# - 비밀 값(SUPABASE_SECRET_KEY, NEIS_API_KEY)은 sync: false로 두고, 사용자가 Render 대시보드에서 직접 넣어요.
+# - 비밀 값(SUPABASE_SECRET_KEY, NEIS_API_KEY, AIRKOREA_API_KEY)은 sync: false로 두고, 사용자가 Render 대시보드에서 직접 넣어요.
 #   이 파일·코드·문서에는 비밀 값을 적지 않아요 (CLAUDE.md 4장).
 # - 여기 적힌 Supabase 주소와 publishable 키는 공개 값이에요 (프론트 빌드에도 들어가요).
 # - 서비스 이름에는 Blueprint가 붙인 꼬리표(-nz2i)가 붙어요. 실제 주소: family-dashboard-api-nz2i, family-dashboard-nz2i (.onrender.com)
@@ -34,6 +34,8 @@ services:
       - key: SUPABASE_SECRET_KEY
         sync: false
       - key: NEIS_API_KEY
+        sync: false
+      - key: AIRKOREA_API_KEY
         sync: false
 
   # 프론트엔드 (React 정적 사이트)

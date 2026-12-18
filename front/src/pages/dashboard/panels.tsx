@@ -100,6 +100,7 @@ export function WeatherPart({ data }: { data: Dashboard }) {
             초미세먼지{' '}
             <strong className={air.pm2_5_grade ? GRADE_CLASS[air.pm2_5_grade] : ''}>{air.pm2_5_grade_label ?? '-'}</strong>
           </span>
+          {air.station_name && <span className="air-station">{air.station_name} 측정소</span>}
         </div>
       )}
       <PartErrors errors={errors.map((e) => ({ ...e, label: e.label ?? partLabel(e.part) }))} />

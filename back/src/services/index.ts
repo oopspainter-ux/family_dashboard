@@ -1,3 +1,4 @@
+import { createAirKoreaService } from './airkorea.js';
 import type { Fetcher } from './http.js';
 import { createIcalService } from './ical.js';
 import { createNeisService } from './neis.js';
@@ -8,6 +9,7 @@ import { createWeatherService } from './weather.js';
 export interface ExternalServicesOptions {
   fetcher?: Fetcher;
   neisApiKey?: string;
+  airKoreaApiKey?: string;
   now?: () => number;
 }
 
@@ -15,6 +17,7 @@ export function createExternalServices(opts: ExternalServicesOptions = {}) {
   const fetcher: Fetcher = opts.fetcher ?? ((input, init) => fetch(input, init));
   return {
     weather: createWeatherService({ fetcher, now: opts.now }),
+    air: createAirKoreaService({ fetcher, apiKey: opts.airKoreaApiKey, now: opts.now }),
     neis: createNeisService({ fetcher, apiKey: opts.neisApiKey, now: opts.now }),
     ical: createIcalService({ fetcher, now: opts.now }),
   };

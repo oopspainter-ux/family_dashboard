@@ -12,7 +12,7 @@ import { createExternalServices, type ExternalServices } from './services/index.
 // admin(탈퇴·가족 삭제)은 secret 키를 services/admin 안에서만 읽어요.
 export function createApp(
   config: AppConfig = loadConfig(),
-  services: ExternalServices = createExternalServices({ neisApiKey: config.neisApiKey }),
+  services: ExternalServices = createExternalServices({ neisApiKey: config.neisApiKey, airKoreaApiKey: config.airKoreaApiKey }),
   admin: AdminService = createAdminService(config.supabaseUrl),
 ) {
   const app = express();
