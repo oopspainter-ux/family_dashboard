@@ -11,7 +11,8 @@
     "dev:back": "npm run dev --prefix back",
     "dev:front": "npm run dev --prefix front",
     "test:back": "npm test --prefix back",
-    "install:all": "npm install && npm install --prefix back && npm install --prefix front"
+    "install:all": "npm install && npm install --prefix back && npm install --prefix front",
+    "test:front": "npm test --prefix front"
   },
   "devDependencies": {
     "supabase": "^3.7.0"
