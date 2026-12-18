@@ -49,6 +49,10 @@ function HowTo() {
         <li>여기에 붙여 넣고 "연결"을 눌러요.</li>
       </ol>
       <p className="hint">
+        바로 위의 "iCal 형식의 공개 주소"(…/public/basic.ics)는 캘린더를 공개한 경우에만 쓸 수 있어요. 회사·학교 계정은 관리자가 막아서 비공개 주소가 안
+        보일 수 있어요.
+      </p>
+      <p className="hint">
         ⚠ 비공개 주소를 아는 사람은 그 캘린더를 모두 볼 수 있어요. 다른 곳에 공유하지 마세요. 주소가 새어 나간 것 같으면 같은 화면의 "재설정"으로
         새 주소를 만들고, 여기서 예전 연결을 지운 뒤 새 주소로 다시 연결하세요.
       </p>
@@ -121,6 +125,12 @@ function FeedsEditor({ members, feeds }: { members: FullMember[]; feeds: ReturnT
             onChange={(e) => setForm((f) => ({ ...f, ical_url: e.target.value }))}
           />
         </label>
+        {/\/public\/basic\.ics\s*$/.test(form.ical_url) && (
+          <p className="form-error" role="note">
+            ⚠ 이 주소는 "공개 주소"예요. 캘린더를 공개하지 않았다면 불러올 수 없어요. 같은 화면 아래쪽의 "iCal 형식의 비공개 주소"(…/private-…/basic.ics)를 넣어
+            주세요.
+          </p>
+        )}
         <FormMessage error={save.error} done={save.done} />
         <div className="button-row">
           <button type="submit" className="button button-primary" disabled={save.busy}>

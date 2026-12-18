@@ -473,3 +473,17 @@ describe('/manage/account 혼자 남은 관리자', () => {
     expect(within(form).queryByText(/탈퇴한 구성원/)).toBeNull()
   })
 })
+
+describe('/manage/calendars 공개 주소 안내', () => {
+  it('공개 주소(/public/basic.ics)를 넣으면 비공개 주소를 넣으라고 알려 줘요', async () => {
+    const user = userEvent.setup()
+    renderPage(<CalendarsPage />)
+    const form = await screen.findByRole('form', { name: '캘린더 연결' })
+    const input = within(form).getByLabelText('iCal 주소 (비공개 주소)')
+    await user.type(input, 'https://calendar.google.com/calendar/ical/a%40gmail.com/private-abc/basic.ics')
+    expect(within(form).queryByRole('note')).toBeNull()
+    await user.clear(input)
+    await user.type(input, 'https://calendar.google.com/calendar/ical/a%40gmail.com/public/basic.ics')
+    expect(within(form).getByRole('note').textContent).toContain('공개 주소')
+  })
+})
