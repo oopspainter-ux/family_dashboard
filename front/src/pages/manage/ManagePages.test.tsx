@@ -346,4 +346,22 @@ describe('/manage/meals 저녁 메뉴', () => {
     await waitFor(() => expect(calls('DELETE', '/meals/2026-12-18')).toHaveLength(1))
     vi.useRealTimers()
   })
+
+  it('다음 주로 옮기면 그 주에 저장된 메뉴가 칸에 채워져요', async () => {
+    const user = userEvent.setup()
+    vi.useFakeTimers({ now: new Date('2026-12-18T03:00:00Z'), toFake: ['Date'] })
+    handler = (method, path) => {
+      if (method !== 'GET' || !path.startsWith('/meals')) return undefined
+      const meals = path.includes('from=2026-12-21')
+        ? [{ id: 'meal-2', date: '2026-12-28', dinner_menu: '떡국' }]
+        : [{ id: 'meal-1', date: '2026-12-18', dinner_menu: '불고기' }]
+      return jsonResponse(200, { meals })
+    }
+    renderPage(<MealsPage />)
+    await screen.findByDisplayValue('불고기')
+    await user.click(screen.getByRole('button', { name: '다음 주 →' }))
+    expect(await screen.findByDisplayValue('떡국')).toBeTruthy()
+    expect((screen.getByLabelText('12월 28일 (월)') as HTMLInputElement).value).toBe('떡국')
+    vi.useRealTimers()
+  })
 })

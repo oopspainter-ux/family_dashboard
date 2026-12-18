@@ -20,10 +20,12 @@ export type LoadState<T> = { status: 'loading' } | { status: 'error'; message: s
 
 /**
  * GET 한 번으로 불러오는 데이터. key(주소 등)가 바뀌거나 reload()를 부르면 다시 불러와요.
- * 다시 불러오는 동안·실패해도 이전 값을 그대로 보여 줘요(화면이 깜빡이지 않게).
+ * - 같은 key로 다시 불러오는 동안·실패해도 이전 값을 그대로 보여 줘요(화면이 깜빡이지 않게).
+ * - key가 바뀌면(예: 저녁 메뉴의 다른 주) 새 값이 올 때까지 "불러오는 중"이에요.
+ *   이전 key의 값을 보여 주면 그 값으로 입력 칸이 채워진 채 남을 수 있어서요.
  */
 export function useLoad<T>(key: string, load: () => Promise<T>) {
-  const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
+  const [inner, setInner] = useState<{ key: string; state: LoadState<T> }>({ key, state: { status: 'loading' } })
   const [nonce, setNonce] = useState(0)
   const loadRef = useRef(load)
 
@@ -35,10 +37,15 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
     let alive = true
     loadRef.current().then(
       (data) => {
-        if (alive) setState({ status: 'ready', data })
+        if (alive) setInner({ key, state: { status: 'ready', data } })
       },
       (error: unknown) => {
-        if (alive) setState((prev) => (prev.status === 'ready' ? prev : { status: 'error', message: describeError(error) }))
+        if (!alive) return
+        setInner((prev) =>
+          prev.key === key && prev.state.status === 'ready'
+            ? prev
+            : { key, state: { status: 'error', message: describeError(error) } },
+        )
       },
     )
     return () => {
@@ -47,6 +54,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
   }, [key, nonce])
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
+  const state: LoadState<T> = inner.key === key ? inner.state : { status: 'loading' }
   return { state, reload }
 }
 
