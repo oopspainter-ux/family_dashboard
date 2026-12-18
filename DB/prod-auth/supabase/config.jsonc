@@ -1,8 +1,8 @@
 {
   "project_id": "family_dashboard_auth_only",
   "auth": {
-    "site_url": "http://localhost:5173",
-    "additional_redirect_urls": ["http://localhost:5173", "http://127.0.0.1:5173"],
+    "site_url": "https://family-dashboard-nz2i.onrender.com",
+    "additional_redirect_urls": ["https://family-dashboard-nz2i.onrender.com"],
     "minimum_password_length": 8,
     "password_requirements": "lower_upper_letters_digits",
     "email": { "enable_confirmations": false }

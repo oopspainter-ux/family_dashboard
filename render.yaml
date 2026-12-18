@@ -21,7 +21,7 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: SUPABASE_URL
@@ -47,7 +47,7 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: VITE_SUPABASE_URL
         value: https://oswyqeidoplznmqxcdcb.supabase.co
       - key: VITE_SUPABASE_PUBLISHABLE_KEY

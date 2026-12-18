@@ -337,6 +337,15 @@ export function buildChecks(ctx) {
         } else {
           // 운영: 로그인 사용자에게 보이는 API 목록(OpenAPI)에서 rpc 경로를 세요.
           const spec = await http.rest('', { token: ctx.fx.B1.token, headers: { Accept: 'application/openapi+json' } });
+          // Supabase Cloud는 공개 키로 OpenAPI 목록을 보여 주지 않아요(401/403). 그러면 anon 실행 거부만 확인하고,
+          // 함수 목록은 Supabase MCP execute_sql로 확인하라고 표시해요(WU-17).
+          if (spec.status === 401 || spec.status === 403) {
+            if (!t.pass) return { pass: false, detail: t.detail('') };
+            return {
+              pass: null,
+              detail: `anon 실행 3개 모두 거부. 함수 목록은 OpenAPI ${spec.status}라 Supabase MCP execute_sql로 확인 (authenticated 실행 가능 함수가 ${expected.join(', ')}뿐인지)`,
+            };
+          }
           found = Object.keys(spec.json?.paths ?? {})
             .filter((p) => p.startsWith('/rpc/'))
             .map((p) => p.slice(5))
