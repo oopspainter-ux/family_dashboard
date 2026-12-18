@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+import { log } from './lib/logger.js';
 
-const port = Number(process.env.PORT) || 4000;
+const config = loadConfig();
 
-createApp().listen(port, () => {
-  console.log(`back listening on http://localhost:${port}`);
+createApp(config).listen(config.port, () => {
+  log('info', `back listening on http://localhost:${config.port}`, { env: config.nodeEnv });
 });
