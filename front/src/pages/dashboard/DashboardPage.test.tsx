@@ -37,6 +37,16 @@ function sample(date = '2026-12-18'): Dashboard {
         condition: 'rain',
         description: '비',
       },
+      tomorrow: {
+        date: '2026-12-19',
+        temperature_max: 4.2,
+        temperature_min: -4.3,
+        precipitation_probability_max: 10,
+        precipitation_sum: 0,
+        weather_code: 1,
+        condition: 'clear',
+        description: '대체로 맑음',
+      },
       umbrella: { needed: true, reason: '강수 확률 70%' },
     },
     air_quality: {
@@ -177,6 +187,9 @@ describe('대시보드 6칸', () => {
     expect(within(clock).getByText('3°')).toBeTruthy()
     expect(within(clock).getByText('흐림')).toBeTruthy()
     expect(within(clock).getByText('☂ 우산 챙기기')).toBeTruthy()
+    // 오늘·내일 날씨 (PRD B-1)
+    expect(within(clock).getByText('오늘').parentElement?.textContent).toBe('오늘 비 -2° / 6° · 비 70%')
+    expect(within(clock).getByText('내일').parentElement?.textContent).toBe('내일 대체로 맑음 -4° / 4° · 비 10%')
     expect(within(clock).getByText('나쁨').className).toBe('grade-bad')
     // ② 이번 주: 월~일 7줄, 여러 날 종일 일정은 걸친 날마다, 가족 전체는 "가족"
     const week = panel('이번 주 일정')
@@ -260,6 +273,16 @@ describe('칸별 "불러오지 못함"', () => {
     expect(within(panel('이번 주 일정')).getByText('가족 저녁')).toBeTruthy()
     expect(within(panel('오늘 급식·저녁')).getByText('불러오지 못함')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('내일 예보가 없으면 오늘 줄만 보여요', async () => {
+    const data = sample()
+    data.weather!.tomorrow = null
+    fetchMock.mockResolvedValue(jsonResponse(200, data))
+    renderAt('/?date=2026-12-18')
+    await screen.findByText('불고기, 된장국')
+    expect(within(panel('시계·날씨')).getByText('오늘')).toBeTruthy()
+    expect(within(panel('시계·날씨')).queryByText('내일')).toBeNull()
   })
 
   it('지역이 없으면 날씨 칸에 이유를 알려 줘요', async () => {

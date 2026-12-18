@@ -193,8 +193,18 @@
   font-weight: 700;
 }
 
-.weather-today {
-  font-size: 0.95rem;
+.weather-day {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.weather-day-label {
+  margin-right: 0.2rem;
+}
+
+.weather-day-temp {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .umbrella {
