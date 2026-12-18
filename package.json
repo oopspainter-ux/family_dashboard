@@ -12,9 +12,12 @@
     "dev:front": "npm run dev --prefix front",
     "test:back": "npm test --prefix back",
     "install:all": "npm install && npm install --prefix back && npm install --prefix front",
-    "test:front": "npm test --prefix front"
+    "test:front": "npm test --prefix front",
+    "check:security": "node scripts/security-check/index.mjs"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "pg": "^8.23.1",
     "supabase": "^3.7.0"
   },
   "private": true,

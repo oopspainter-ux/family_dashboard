@@ -43,11 +43,48 @@ async function countRows(supabase: SupabaseClient, householdId: string): Promise
   return count ?? 0;
 }
 
-// Storage에 실제로 있는 파일 수 (등록 전·등록 안 한 파일 포함)
-async function countFiles(supabase: SupabaseClient, householdId: string): Promise<number> {
+// Storage에 실제로 있는 파일 (등록 전·등록 안 한 파일 포함)
+async function listFiles(supabase: SupabaseClient, householdId: string) {
   const { data, error } = await supabase.storage.from(PHOTO_BUCKET).list(householdId, { limit: PHOTO_LIMIT + 1 });
   if (error) throw storageFailed('list', error);
-  return (data ?? []).filter((o) => o.id).length;
+  return (data ?? []).filter((o) => o.id);
+}
+
+/**
+ * 남은 파일 정리 (WU-15, 사용자 결정): 업로드 주소 유효 시간(2시간)이 지났는데도 photos 행이 없는 파일은
+ * 등록에 실패했거나 Storage에 직접 올린 파일이라 화면에서 지울 수 없어요. 장수 제한에 걸리지 않게 지워요.
+ * 정리 실패는 발급을 막지 않아요(경고 로그만). 돌려주는 값은 정리 뒤 남은 파일 수예요.
+ */
+export async function countFilesAfterCleanup(
+  supabase: SupabaseClient,
+  householdId: string,
+  now = Date.now(),
+): Promise<number> {
+  const files = await listFiles(supabase, householdId);
+  const cutoff = now - PHOTO_UPLOAD_SECONDS * 1000;
+  const old = files.filter((f) => {
+    const created = Date.parse(f.created_at ?? '');
+    return Number.isFinite(created) && created < cutoff;
+  });
+  if (old.length === 0) return files.length;
+
+  const { data: rows, error } = await supabase
+    .from('photos')
+    .select('storage_path')
+    .eq('household_id', householdId)
+    .limit(PHOTO_LIMIT + 1);
+  if (error) throw mapDbError(error);
+  const registered = new Set((rows ?? []).map((r) => r.storage_path as string));
+  const orphans = old.map((f) => `${householdId}/${f.name}`).filter((p) => !registered.has(p));
+  if (orphans.length === 0) return files.length;
+
+  const { data: removed, error: removeError } = await supabase.storage.from(PHOTO_BUCKET).remove(orphans);
+  if (removeError) {
+    log('warn', 'orphan photo cleanup failed', { status: removeError.name });
+    return files.length;
+  }
+  log('info', 'orphan photos removed', { householdId, count: removed?.length ?? 0 });
+  return files.length - (removed?.length ?? 0);
 }
 
 async function removeFile(supabase: SupabaseClient, path: string) {
@@ -71,7 +108,11 @@ export function photosRouter() {
     const { content_type } = validBody(req, uploadUrlBody);
 
     // 등록된 사진 수와 Storage 파일 수 중 큰 값으로 확인해요 (등록 안 하고 쌓인 파일도 셈).
-    const [rows, files] = await Promise.all([countRows(supabase, householdId), countFiles(supabase, householdId)]);
+    // 파일 수는 2시간 넘게 등록되지 않은 파일을 정리한 뒤에 세요.
+    const [rows, files] = await Promise.all([
+      countRows(supabase, householdId),
+      countFilesAfterCleanup(supabase, householdId),
+    ]);
     if (Math.max(rows, files) >= PHOTO_LIMIT) throw limitReached();
 
     const path = `${householdId}/${randomUUID()}.${PHOTO_TYPES[content_type]}`;

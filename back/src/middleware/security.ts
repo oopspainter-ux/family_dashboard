@@ -31,3 +31,12 @@ export function corsPolicy(config: AppConfig): RequestHandler {
 export function jsonBody(): RequestHandler {
   return express.json({ limit: BODY_LIMIT });
 }
+
+// API 응답은 가족 데이터라 브라우저·프록시에 저장하지 않게 해요 (WU-15 보안 검토, WU-09 인계 메모).
+// 로그아웃 뒤 같은 기기에서 캐시로 이전 응답이 보이거나, ETag 304로 다시 쓰이는 일을 막아요.
+export function noStore(): RequestHandler {
+  return (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  };
+}

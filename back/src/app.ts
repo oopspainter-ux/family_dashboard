@@ -2,7 +2,7 @@ import express from 'express';
 import { type AppConfig, loadConfig } from './config.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
-import { corsPolicy, jsonBody, securityHeaders } from './middleware/security.js';
+import { corsPolicy, jsonBody, noStore, securityHeaders } from './middleware/security.js';
 import { apiV1Router } from './routes/index.js';
 import { type AdminService, createAdminService } from './services/admin.js';
 import { createExternalServices, type ExternalServices } from './services/index.js';
@@ -29,7 +29,7 @@ export function createApp(
     res.json({ ok: true });
   });
 
-  app.use('/api/v1', apiV1Router(config, services, admin));
+  app.use('/api/v1', noStore(), apiV1Router(config, services, admin));
 
   app.use(notFoundHandler);
   app.use(errorHandler(config));

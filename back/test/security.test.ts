@@ -81,6 +81,12 @@ describe('보안 헤더 (helmet)', () => {
     expect(res.headers['content-security-policy']).toBeDefined();
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
+
+  it('API 응답은 Cache-Control: no-store (인증 실패 응답 포함)', async () => {
+    const res = await request(app).get('/api/v1/me');
+    expect(res.status).toBe(401);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
 });
 
 describe('오류 응답', () => {

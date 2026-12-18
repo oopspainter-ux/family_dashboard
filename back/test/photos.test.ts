@@ -249,6 +249,46 @@ describe('다른 가족 사진', () => {
   });
 });
 
+describe('남은 파일 정리 (WU-15)', () => {
+  const exists = async (path: string) => {
+    const { rows } = await testDb().query(
+      `select count(*)::int as n from storage.objects where bucket_id = 'family-photos' and name = $1`,
+      [path],
+    );
+    return rows[0].n === 1;
+  };
+  const backdate = (path: string) =>
+    testDb().query(
+      `update storage.objects set created_at = now() - interval '3 hours' where bucket_id = 'family-photos' and name = $1`,
+      [path],
+    );
+
+  it('2시간 넘게 등록되지 않은 파일만 다음 발급 때 지워져요 (등록된 사진·방금 올린 파일은 그대로)', async () => {
+    // ① 등록 안 된 오래된 파일 (Storage에 직접 올린 경우와 같음)
+    const stale = (await issue(adminA)).body.upload;
+    expect((await uploadToSignedUrl(stale.storage_path, stale.token, PNG, 'image/png')).error).toBeNull();
+    await backdate(stale.storage_path);
+    // ② 등록된 오래된 사진
+    const kept = await uploadAndRegister(adminA);
+    await backdate(kept.storage_path);
+    // ③ 방금 올리고 아직 등록 전인 파일
+    const fresh = (await issue(adminA)).body.upload;
+    expect((await uploadToSignedUrl(fresh.storage_path, fresh.token, PNG, 'image/png')).error).toBeNull();
+
+    expect((await issue(adminA)).status).toBe(201);
+
+    expect(await exists(stale.storage_path)).toBe(false);
+    expect(await exists(kept.storage_path)).toBe(true);
+    expect(await exists(fresh.storage_path)).toBe(true);
+
+    // 정리: 등록된 사진은 API로, 방금 올린 파일은 테스트 DB에서 지워요.
+    expect((await request(app).delete(api(`/photos/${kept.id}`)).set(auth(adminA))).status).toBe(204);
+    await backdate(fresh.storage_path);
+    expect((await issue(adminA)).status).toBe(201);
+    expect(await exists(fresh.storage_path)).toBe(false);
+  });
+});
+
 describe('가족당 200장 제한', () => {
   let pending: { storage_path: string; token: string };
 
