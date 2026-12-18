@@ -170,3 +170,84 @@ export function eventWhenLabel(event: AppEvent, timeZone: string, dateLabel: (d:
 export function mondayOf(date: string): string {
   return addDays(date, 1 - isoWeekday(date))
 }
+
+// ---------------------------------------------------------------- 관리 화면 2 (WU-12)
+
+export interface ListItem {
+  id: string
+  list_type: 'shopping' | 'todo'
+  title: string
+  done: boolean
+  created_at: string
+}
+
+export interface Memo {
+  id: string
+  content: string
+  author_member_id: string | null
+  created_at: string
+}
+
+export interface Anniversary {
+  id: string
+  title: string
+  date: string
+  repeats_yearly: boolean
+}
+
+/** GET/PATCH /household 응답 */
+export interface HouseholdSettings {
+  id: string
+  name: string
+  region_name: string | null
+  latitude: number | null
+  longitude: number | null
+  timezone: string
+  recycling_weekdays: number[]
+  slideshow_idle_minutes: number
+  slideshow_night_start: string | null
+  slideshow_night_end: string | null
+}
+
+/** GET /geocode 결과 하나 */
+export interface GeoResult {
+  name: string
+  label: string
+  admin1: string | null
+  admin2: string | null
+  country: string | null
+  country_code: string | null
+  latitude: number
+  longitude: number
+  timezone: string | null
+}
+
+/** GET /calendar-feeds (주소는 서버가 가려서 줘요) */
+export interface CalendarFeed {
+  id: string
+  member_id: string
+  label: string
+  ical_url_masked: string
+  last_fetched_at: string | null
+  last_error: string | null
+  created_at: string
+}
+
+export const ROLE_LABELS: Record<FullMember['role'], string> = { admin: '관리자', parent: '보호자', child: '아이' }
+
+/**
+ * 탈퇴하면 가족이 어떻게 되는지 (서버 services/admin.deleteAccount와 같은 규칙, TS §6.5)
+ * - left: 보호자가 나감
+ * - transferred: 관리자가 나가고 가장 먼저 합류한 보호자가 관리자가 됨
+ * - household_deleted: 남는 보호자가 없어 가족 전체가 지워짐
+ */
+export function leaveOutcome(
+  me: Pick<FullMember, 'id' | 'role'>,
+  members: Pick<FullMember, 'id' | 'role' | 'display_name'>[],
+): { kind: 'left' } | { kind: 'transferred'; to: string } | { kind: 'household_deleted' } {
+  const others = members.filter((m) => m.id !== me.id && m.role !== 'child')
+  if (me.role !== 'admin') return { kind: 'left' }
+  if (others.length === 0) return { kind: 'household_deleted' }
+  const otherAdmin = others.find((m) => m.role === 'admin')
+  return { kind: 'transferred', to: (otherAdmin ?? others[0]).display_name }
+}

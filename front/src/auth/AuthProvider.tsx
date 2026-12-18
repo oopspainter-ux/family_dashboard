@@ -55,9 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void fetchMe(userId)
   }, [userId, fetchMe])
 
-  const reloadMe = useCallback(async () => {
+  const reloadMe = useCallback(async (options?: { quiet?: boolean }) => {
     if (!userId) return
-    setStored({ userId, state: { status: 'loading' } })
+    if (!options?.quiet) setStored({ userId, state: { status: 'loading' } })
     await fetchMe(userId)
   }, [userId, fetchMe])
 

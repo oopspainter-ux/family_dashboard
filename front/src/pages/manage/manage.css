@@ -439,3 +439,179 @@
     padding: 0 0.6rem;
   }
 }
+
+/* 관리 화면 2 (WU-12) */
+.lists-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.done-text {
+  text-decoration: line-through;
+}
+
+.manage-list.compact .check-row.manage-item-body {
+  display: inline-flex;
+}
+
+.memo-textarea {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  resize: vertical;
+}
+
+.memo-content {
+  white-space: pre-wrap;
+}
+
+.setting-value {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.manage-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.manage-section h2 {
+  margin: 0;
+}
+
+.role-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.member-row {
+  align-items: flex-end;
+}
+
+.member-edit {
+  flex: 1 1 340px;
+}
+
+.field.color-field {
+  flex: 0 0 auto;
+}
+
+.field.color-field input[type='color'] {
+  width: 64px;
+  height: 52px;
+  padding: 2px;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.add-child-form {
+  border-top: 2px solid #c7c9cf;
+  padding-top: 0.75rem;
+}
+
+.add-child-form h3 {
+  margin: 0;
+}
+
+.invite-code-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 3px dashed var(--color-primary);
+  border-radius: 10px;
+  background: #eef3ff;
+}
+
+.invite-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.howto summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.howto {
+  overflow-wrap: anywhere;
+}
+
+.howto ol {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.masked-url {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.feed-error {
+  font-size: 0.9rem;
+}
+
+.danger-zone {
+  border-color: var(--color-error);
+}
+
+.danger-heading {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-error);
+}
+
+.danger-list {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.button.button-danger-fill {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #fff;
+}
+
+.button.button-danger-fill:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .member-edit .field.grow {
+    flex: 1 1 calc(100% - 64px - 0.75rem);
+    min-width: 0;
+  }
+
+  .member-edit .button {
+    flex: 1 1 40%;
+    white-space: nowrap;
+  }
+}

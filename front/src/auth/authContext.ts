@@ -14,7 +14,8 @@ export type MeState =
 export interface AuthContextValue {
   session: Session | null | undefined
   meState: MeState
-  reloadMe: () => Promise<void>
+  /** /me 다시 불러오기. quiet면 "불러오는 중" 화면 없이 값만 바꿔요(가족 이름·시간대 변경 뒤). */
+  reloadMe: (options?: { quiet?: boolean }) => Promise<void>
   signOut: () => Promise<void>
 }
 

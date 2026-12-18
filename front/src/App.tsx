@@ -4,11 +4,17 @@ import { GuestOnly, RequireAuth, RequireHousehold, RequireNoHousehold } from './
 import AppLayout from './components/AppLayout.tsx'
 import DashboardPage from './pages/dashboard/DashboardPage.tsx'
 import LoginPage from './pages/auth/LoginPage.tsx'
+import AccountPage from './pages/manage/AccountPage.tsx'
+import AnniversariesPage from './pages/manage/AnniversariesPage.tsx'
+import CalendarsPage from './pages/manage/CalendarsPage.tsx'
 import ChoresPage from './pages/manage/ChoresPage.tsx'
 import EventsPage from './pages/manage/EventsPage.tsx'
+import FamilyPage from './pages/manage/FamilyPage.tsx'
 import KidsPage from './pages/manage/KidsPage.tsx'
+import ListsPage from './pages/manage/ListsPage.tsx'
 import ManageLayout from './pages/manage/ManageLayout.tsx'
 import MealsPage from './pages/manage/MealsPage.tsx'
+import MemosPage from './pages/manage/MemosPage.tsx'
 import SignupPage from './pages/auth/SignupPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import OnboardingPage from './pages/onboarding/OnboardingPage.tsx'
@@ -38,6 +44,12 @@ export function AppRoutes() {
               <Route path="kids" element={<KidsPage />} />
               <Route path="chores" element={<ChoresPage />} />
               <Route path="meals" element={<MealsPage />} />
+              <Route path="lists" element={<ListsPage />} />
+              <Route path="memos" element={<MemosPage />} />
+              <Route path="anniversaries" element={<AnniversariesPage />} />
+              <Route path="calendars" element={<CalendarsPage />} />
+              <Route path="family" element={<FamilyPage />} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
