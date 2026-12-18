@@ -3,10 +3,10 @@ import { createExternalServices } from '../src/services/index.js';
 
 // 실제 외부 API 수동 확인 (WU-06 완료 조건 "실제 호출 1회").
 //   npm --prefix back run check:external              날씨·대기질·지역 검색 + (키가 있으면) NEIS
-//   npm --prefix back run check:external -- 서울초당   학교 이름을 바꿔서 확인
+//   npm --prefix back run check:external -- 인천송명   학교 이름을 바꿔서 확인
 // NEIS 키는 back/.env 의 NEIS_API_KEY 에서 읽고, 화면에는 절대 출력하지 않아요.
 
-const schoolQuery = process.argv[2] ?? '서울초당';
+const schoolQuery = process.argv[2] ?? '인천송명';
 const apiKey = process.env.NEIS_API_KEY?.trim() || undefined;
 const services = createExternalServices({ neisApiKey: apiKey });
 const seoul = { latitude: 37.5665, longitude: 126.978, timezone: 'Asia/Seoul' };
