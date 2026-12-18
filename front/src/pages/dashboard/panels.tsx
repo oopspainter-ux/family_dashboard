@@ -356,12 +356,9 @@ export function ListsPart({
   )
 }
 
-const RECYCLING_DAYS = ['', '월', '화', '수', '목', '금', '토', '일']
-
-// ⑥ 메모·분리수거·기념일
+// ⑥ 메모·기념일 (분리수거는 PRD Q-10으로 뺌)
 export function LifePart({ data }: { data: Dashboard }) {
   const members = memberMap(data.members)
-  const { recycling } = data
   return (
     <div className="life">
       <div className="life-memos">
@@ -395,18 +392,6 @@ export function LifePart({ data }: { data: Dashboard }) {
             ))}
           </ul>
         )}
-      </div>
-      <div className="life-recycling">
-        <h3 className="list-title">분리수거</h3>
-        <div className={`recycling ${recycling.today ? 'is-today' : ''}`}>
-          {recycling.today ? (
-            <strong>♻ 오늘은 분리수거 날!</strong>
-          ) : recycling.weekdays.length > 0 ? (
-            <span>♻ {recycling.weekdays.map((d) => RECYCLING_DAYS[d]).join('·')}요일</span>
-          ) : (
-            <span className="muted">♻ 요일 미설정</span>
-          )}
-        </div>
       </div>
     </div>
   )

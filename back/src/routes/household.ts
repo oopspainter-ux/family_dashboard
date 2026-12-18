@@ -10,12 +10,12 @@ import { AppError } from '../lib/errors.js';
 import { requireAdminService } from './adminGuard.js';
 
 const COLUMNS =
-  'id, name, region_name, latitude, longitude, timezone, recycling_weekdays, ' +
+  'id, name, region_name, latitude, longitude, timezone, ' +
   'slideshow_idle_minutes, slideshow_night_start, slideshow_night_end, created_at';
 
 // /api/v1/household: 내 가족 설정 (TS §8)
 //   GET   /   조회 (가족 누구나)
-//   PATCH /   변경 (관리자): 이름, 지역·좌표, 시간대, 분리수거 요일, 슬라이드쇼 설정
+//   PATCH /   변경 (관리자): 이름, 지역·좌표, 시간대, 슬라이드쇼 설정
 //   DELETE /  가족 삭제 (관리자, 가족 이름 재입력): Storage 파일 → 가족 행 (TS §6.5)
 export function householdRouter(admin: AdminService) {
   const router = Router();

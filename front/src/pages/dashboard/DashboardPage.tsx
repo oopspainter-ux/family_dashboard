@@ -181,7 +181,7 @@ function Dashboard({ fixedDate, timeZone, householdId }: { fixedDate: string | n
           {data ? <ListsPart lists={data.lists} busy={busy} onToggle={toggleList} /> : <PanelUnavailable loading={loading} />}
         </Panel>
 
-        <Panel id="p-life" title="메모·분리수거·기념일" className="area-life">
+        <Panel id="p-life" title="메모·기념일" className="area-life">
           {data ? <LifePart data={data} /> : <PanelUnavailable loading={loading} />}
         </Panel>
       </div>

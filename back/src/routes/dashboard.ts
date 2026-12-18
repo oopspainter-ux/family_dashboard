@@ -42,7 +42,7 @@ type Member = {
   school_name: string | null;
 };
 
-type Household = Region & { name: string; recycling_weekdays: number[] };
+type Household = Region & { name: string };
 
 type DbResult<T> = { data: T[] | null; error: Parameters<typeof mapDbError>[0] | null };
 
@@ -56,7 +56,7 @@ async function loadBase(supabase: SupabaseClient, householdId: string) {
   const [household, members] = await Promise.all([
     supabase
       .from('households')
-      .select('name, region_name, latitude, longitude, timezone, recycling_weekdays')
+      .select('name, region_name, latitude, longitude, timezone')
       .eq('id', householdId)
       .maybeSingle(),
     supabase
@@ -272,8 +272,6 @@ export function dashboardRouter(services: ExternalServices) {
       .sort((a, b) => a.days_left - b.days_left || a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
       .slice(0, UPCOMING_ANNIVERSARIES);
 
-    const recyclingWeekdays = [...(household.recycling_weekdays ?? [])].sort((a, b) => a - b);
-
     res.json({
       date,
       weekday,
@@ -291,9 +289,8 @@ export function dashboardRouter(services: ExternalServices) {
       dinner_menu: (dinner.data as { dinner_menu: string } | null)?.dinner_menu ?? null,
       // ⑤ 목록
       lists: { shopping: rows(shopping), todo: rows(todo) },
-      // ⑥ 메모·분리수거·기념일
+      // ⑥ 메모·기념일 (분리수거는 PRD Q-10으로 뺌)
       memos: rows(memos),
-      recycling: { today: recyclingWeekdays.includes(weekday), weekdays: recyclingWeekdays },
       anniversaries: upcoming,
       errors,
     });
