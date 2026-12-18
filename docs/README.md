@@ -9,7 +9,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 단계 | WU-12 완료 (PR 검토 대기). 관리 화면 `/manage/lists`(장보기·할 일), `/manage/memos`, `/manage/anniversaries`, `/manage/family`(가족 이름·지역 검색·분리수거·슬라이드쇼·구성원 색·아이 추가·초대 코드), `/manage/calendars`(구글 캘린더 iCal 연결), `/manage/account`(탈퇴·가족 삭제 확인 단계). **실제 구글 캘린더 주소 확인만 남음(사용자 주소 필요, 인계 메모 WU-12)** |
+| 단계 | WU-12 완료 (PR 검토 대기). 관리 화면 `/manage/lists`(장보기·할 일), `/manage/memos`, `/manage/anniversaries`, `/manage/family`(가족 이름·지역 검색·분리수거·슬라이드쇼·구성원 색·아이 추가·초대 코드), `/manage/calendars`(구글 캘린더 iCal 연결), `/manage/account`(탈퇴·가족 삭제 확인 단계). 실제 구글 캘린더 일정 표시 확인 |
 | 다음 작업 | **WU-13** 실시간 반영 (번호 순서). WU-14도 선행 조건 충족 |
 | 시작 전 사용자 준비 | 운영 배포 때 Render 환경 변수에 NEIS API 키 넣기 (WU-17). iCal 주소 공개 범위 결정 (인계 메모 WU-02·WU-06 참고). **Realtime 삭제 알림 처리 방식 결정 (WU-13 전까지, 인계 메모 WU-03 참고)**. CL S-11(보안 경고 0건)과 RPC 경고 3건 처리 방법 결정 (WU-15 전까지, 인계 메모 WU-01 참고). 실제 태블릿 3m 가독성 확인 |
 | 마지막 갱신 | 2026-12-18 |
