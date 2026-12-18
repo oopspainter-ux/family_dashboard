@@ -50,7 +50,7 @@
 | WU-00 | 개발 환경과 프로젝트 뼈대 | ✅ | `wu-00-setup` (PR #2) | [WU-00](handoff/WU-00.md) |
 | WU-01 | 가족·구성원·초대 스키마 + RLS + 함수 | ✅ | `wu-01-db-core` (PR #3) | [WU-01](handoff/WU-01.md) |
 | WU-02 | 기능 테이블 + RLS + 샘플 데이터 | ✅ | `wu-02-db-features` (PR #4) | [WU-02](handoff/WU-02.md) |
-| WU-03 | 사진 저장소 + 실시간 발행 설정 | ✅ | `wu-03-storage-realtime` (PR 검토 대기) | [WU-03](handoff/WU-03.md) |
+| WU-03 | 사진 저장소 + 실시간 발행 설정 | ✅ | `wu-03-storage-realtime` (PR #5) | [WU-03](handoff/WU-03.md) |
 | WU-04 | 백엔드 기반 (보안·인증·가족 생성·초대) | ⬜ | | |
 | WU-05 | 기능 CRUD API | ⬜ | | |
 | WU-06 | 외부 연동 (날씨·NEIS·iCal) | ⬜ | | |
