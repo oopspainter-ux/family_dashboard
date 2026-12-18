@@ -1,6 +1,6 @@
 # docs: 문서 목록과 작업 인덱스
 
-> 상태: **초안 v0.19** (2026-12-18). `❓`가 붙은 항목은 아직 결정되지 않았어요.
+> 상태: **초안 v0.20** (2026-12-18). `❓`가 붙은 항목은 아직 결정되지 않았어요.
 > **모든 세션은 `CLAUDE.md` 다음으로 이 문서를 읽어요.** 이 문서는 "무엇을 읽고 무엇을 할지"를 알려 주는 안내판이에요.
 
 ---
@@ -9,9 +9,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 단계 | WU-16 완료 (PR 검토 대기). 운영 Supabase `family_dashboard`(서울, 무료) 생성, 마이그레이션 5개 로컬과 같게 적용, Auth 설정 5개 반영(`DB/prod-auth`), 보안 경고는 허용된 RPC 3건뿐, 테스트 사용자 2명으로 격리 19개 확인 후 정리 |
-| 다음 작업 | **WU-17** Render 배포 (번호 순서) |
-| 시작 전 사용자 준비 | 운영 배포 때 Render 환경 변수에 NEIS API 키 넣기 (WU-17). iCal 주소 공개 범위 결정 (인계 메모 WU-02·WU-06 참고). 실제 태블릿 3m 가독성 확인 |
+| 단계 | WU-17 완료 (PR 검토 대기). Render Blueprint(`render.yaml`)로 백엔드 https://family-dashboard-api-nz2i.onrender.com · 프론트 https://family-dashboard-nz2i.onrender.com 배포, 운영 Auth URL을 배포 주소로 변경, `check:security --target=prod` 실패 0 |
+| 다음 작업 | **WU-18** 운영 전 최종 점검. 병합 뒤 Render Blueprint 브랜치를 `main`으로 바꾸기 (인계 메모 WU-17) |
+| 시작 전 사용자 준비 | iCal 주소 공개 범위 결정 (인계 메모 WU-02·WU-06 참고). 실제 태블릿 3m 가독성 확인. 두 번째 보호자 실제 합류 |
 | 마지막 갱신 | 2026-12-18 |
 
 > 모듈을 끝낼 때마다 이 표와 3장의 상태를 함께 고쳐요.
@@ -64,7 +64,7 @@
 | WU-14 | 사진 관리 + 슬라이드쇼 | ✅ | `wu-14-photos-slideshow` (PR #19) | [WU-14](handoff/WU-14.md) |
 | WU-15 | 로컬 통합 점검, 보안 자동 점검 스크립트, 보안 검토 | ✅ | `wu-15-security-check` (PR #20) | [WU-15](handoff/WU-15.md) |
 | WU-16 | Supabase 운영 이식 | ✅ | `wu-16-supabase-prod` (PR #21) | [WU-16](handoff/WU-16.md) |
-| WU-17 | Render 배포 (백엔드·프론트) | ⬜ | | |
+| WU-17 | Render 배포 (백엔드·프론트) | ✅ | `wu-17-render-deploy` (PR #22) | [WU-17](handoff/WU-17.md) |
 | WU-18 | 운영 전 최종 점검 | ⬜ | | |
 
 ---
@@ -161,3 +161,4 @@
 | 2026-12-18 | v0.17 | WU-14 완료 반영 |
 | 2026-12-18 | v0.18 | WU-15 완료 반영, S-11 RPC 경고 3건 허용 결정 반영 |
 | 2026-12-18 | v0.19 | WU-16 완료 반영 |
+| 2026-12-18 | v0.20 | WU-17 완료 반영 |
