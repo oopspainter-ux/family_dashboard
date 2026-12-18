@@ -2,12 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/authContext.ts'
 import { api, describeError } from '../../lib/api.ts'
 import { shortTime } from '../../lib/dashboard.ts'
-import { ROLE_LABELS, weekdaysLabel, type FullMember, type GeoResult, type HouseholdSettings } from '../../lib/manage.ts'
-import { FormMessage, LoadGate, MemberBadge, WeekdayChecks } from './common.tsx'
+import { ROLE_LABELS, type FullMember, type GeoResult, type HouseholdSettings } from '../../lib/manage.ts'
+import { FormMessage, LoadGate, MemberBadge } from './common.tsx'
 import { useHouseholdInfo, useLoad, useMembers, useSubmit } from './hooks.ts'
 
 // /manage/family: 가족 설정 (PRD A-5, A-6, C-8, B-8)
-// - 가족 이름·지역·분리수거 요일·슬라이드쇼·초대 코드·아이 추가·구성원 삭제는 관리자만 바꿀 수 있어요
+// - 가족 이름·지역·슬라이드쇼·초대 코드·아이 추가·구성원 삭제는 관리자만 바꿀 수 있어요
 //   (서버 requireAdmin + DB RLS). 보호자에게는 현재 값만 보여 줘요.
 // - 구성원 이름·색은 관리자는 누구나, 보호자는 본인만 바꿀 수 있어요.
 // - 구성원 역할(아이 여부)은 바꿀 수 없어요: 아이는 여기서 프로필로 추가하고, 보호자는 초대 코드로 합류해요.
@@ -16,7 +16,6 @@ const LABELS = {
   name: '가족 이름',
   region_name: '지역',
   timezone: '시간대',
-  recycling_weekdays: '분리수거 요일',
   slideshow_idle_minutes: '슬라이드쇼 대기 시간',
   slideshow_night_start: '야간 시작 시각',
   slideshow_night_end: '야간 끝 시각',
@@ -40,7 +39,6 @@ export default function FamilyPage() {
           <>
             <NameSection household={h} isAdmin={isAdmin} onSaved={household.reload} />
             <RegionSection household={h} isAdmin={isAdmin} onSaved={household.reload} />
-            <RecyclingSection household={h} isAdmin={isAdmin} onSaved={household.reload} />
             <SlideshowSection household={h} isAdmin={isAdmin} onSaved={household.reload} />
           </>
         )}
@@ -165,36 +163,6 @@ function RegionSection({ household, isAdmin, onSaved }: SectionProps) {
             </ul>
           )}
         </>
-      )}
-      <FormMessage error={save.error} done={save.done} />
-    </section>
-  )
-}
-
-function RecyclingSection({ household, isAdmin, onSaved }: SectionProps) {
-  const [days, setDays] = useState(household.recycling_weekdays)
-  const { save, patch } = usePatchHousehold()
-  const changed = days.join(',') !== [...household.recycling_weekdays].sort().join(',')
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (await patch({ recycling_weekdays: days }, '분리수거 요일을 저장했어요.')) onSaved()
-  }
-
-  return (
-    <section className="card manage-section" aria-labelledby="family-recycling-title">
-      <h2 id="family-recycling-title">분리수거 요일</h2>
-      {isAdmin ? (
-        <form className="manage-form" onSubmit={handleSubmit} noValidate aria-label="분리수거 요일">
-          <WeekdayChecks legend="분리수거 하는 날 (대시보드에 그날 강조)" value={days} onChange={setDays} />
-          <div className="button-row">
-            <button type="submit" className="button button-primary" disabled={save.busy || !changed}>
-              저장
-            </button>
-          </div>
-        </form>
-      ) : (
-        <p className="setting-value">{household.recycling_weekdays.length ? weekdaysLabel(household.recycling_weekdays) : '정하지 않았어요.'}</p>
       )}
       <FormMessage error={save.error} done={save.done} />
     </section>

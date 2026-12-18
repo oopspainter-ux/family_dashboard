@@ -32,7 +32,6 @@ const HOUSEHOLD = {
   latitude: 37.56,
   longitude: 126.97,
   timezone: 'Asia/Seoul',
-  recycling_weekdays: [3],
   slideshow_idle_minutes: 5,
   slideshow_night_start: '22:00:00',
   slideshow_night_end: '07:00:00',
@@ -250,15 +249,11 @@ describe('/manage/family 가족 설정', () => {
     expect(reloadMe).toHaveBeenCalledWith({ quiet: true })
   })
 
-  it('분리수거 요일과 슬라이드쇼 설정을 저장해요 (야간 끄면 null)', async () => {
+  it('슬라이드쇼 설정을 저장해요 (야간 끄면 null), 분리수거 요일 칸은 없어요', async () => {
     const user = userEvent.setup()
     renderPage(<FamilyPage />)
-    const recycling = await screen.findByRole('form', { name: '분리수거 요일' })
-    await user.click(within(recycling).getByLabelText('토'))
-    await user.click(within(recycling).getByRole('button', { name: '저장' }))
-    await waitFor(() => expect(calls('PATCH', '/household')[0]?.body).toEqual({ recycling_weekdays: [3, 6] }))
-
-    const slideshow = screen.getByRole('form', { name: '슬라이드쇼 설정' })
+    const slideshow = await screen.findByRole('form', { name: '슬라이드쇼 설정' })
+    expect(screen.queryByText(/분리수거/)).toBeNull()
     const idle = within(slideshow).getByLabelText('대기 시간 (분, 1~120)')
     await user.clear(idle)
     await user.type(idle, '200')
@@ -269,7 +264,7 @@ describe('/manage/family 가족 설정', () => {
     await user.click(within(slideshow).getByLabelText('야간에는 바로 사진으로 바꾸기'))
     await user.click(within(slideshow).getByRole('button', { name: '저장' }))
     await waitFor(() =>
-      expect(calls('PATCH', '/household')[1]?.body).toEqual({ slideshow_idle_minutes: 10, slideshow_night_start: null, slideshow_night_end: null }),
+      expect(calls('PATCH', '/household')[0]?.body).toEqual({ slideshow_idle_minutes: 10, slideshow_night_start: null, slideshow_night_end: null }),
     )
   })
 
@@ -308,7 +303,6 @@ describe('/manage/family 가족 설정', () => {
     await screen.findByRole('form', { name: '아빠 정보 바꾸기' })
     expect(screen.queryByRole('form', { name: '가족 이름 바꾸기' })).toBeNull()
     expect(screen.queryByRole('form', { name: '지역 검색' })).toBeNull()
-    expect(screen.queryByRole('form', { name: '분리수거 요일' })).toBeNull()
     expect(screen.queryByRole('form', { name: '슬라이드쇼 설정' })).toBeNull()
     expect(screen.queryByRole('form', { name: '아이 프로필 추가' })).toBeNull()
     expect(screen.queryByRole('form', { name: '엄마 정보 바꾸기' })).toBeNull()

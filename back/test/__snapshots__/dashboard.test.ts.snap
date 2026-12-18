@@ -306,13 +306,6 @@ exports[`샘플 데이터 스냅숏 > 2026-12-18(금)의 응답 전체가 기대
       "id": "<id-31>",
     },
   ],
-  "recycling": {
-    "today": true,
-    "weekdays": [
-      2,
-      5,
-    ],
-  },
   "timezone": "Asia/Seoul",
   "weather": {
     "current": {

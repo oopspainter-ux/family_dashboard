@@ -63,7 +63,7 @@ async function seedHouseholdA() {
   const h = householdA;
   await db.query(
     `update public.households set name = '우리 가족', region_name = '인천광역시 연수구 송도3동',
-       latitude = 37.3849, longitude = 126.6471, recycling_weekdays = '{2,5}' where id = $1`,
+       latitude = 37.3849, longitude = 126.6471 where id = $1`,
     [h],
   );
   await db.query(`update public.household_members set display_name = '엄마', color = '#E8590C' where id = $1`, [mom]);
@@ -319,7 +319,7 @@ describe('샘플 데이터 스냅숏', () => {
     expect(body.lists.todo).toHaveLength(2);
     expect(body.memos).toHaveLength(RECENT_MEMOS);
     expect(body.memos[0].content).toBe('현관 전구 갈았어요.');
-    expect(body.recycling).toEqual({ today: true, weekdays: [2, 5] });
+    expect(body).not.toHaveProperty('recycling');
     expect(body.anniversaries.map((a: { title: string; days_left: number }) => [a.title, a.days_left])).toEqual([
       ['우리 집 이사한 날', 0],
       ['가족 여행', 5],
@@ -354,7 +354,7 @@ describe('날짜 계산 (Asia/Seoul)', () => {
     expect(appTitles).toEqual(['경계: 일요일 밤~월요일', '경계: 다음 주 월요일 0시']);
   });
 
-  it('주말(토)은 시간표·평일 할 일이 없고 분리수거도 아니에요', async () => {
+  it('주말(토)은 시간표·평일 할 일이 없어요', async () => {
     const { body } = await dashboard(admin, '2026-12-19');
     expect(body.weekday).toBe(6);
     const [kid1, kid2] = body.kids;
@@ -365,7 +365,6 @@ describe('날짜 계산 (Asia/Seoul)', () => {
     ]);
     expect(kid2.supplies.map((s: { item: string }) => s.item)).toEqual(['도시락']);
     expect(body.dinner_menu).toBe('카레라이스');
-    expect(body.recycling.today).toBe(false);
   });
 
   it('연도 넘어가는 기념일 (12/31 기준)', async () => {

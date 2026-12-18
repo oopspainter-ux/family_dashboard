@@ -131,7 +131,6 @@ export interface Dashboard {
   dinner_menu: string | null
   lists: { shopping: ListItem[]; todo: ListItem[] }
   memos: DashboardMemo[]
-  recycling: { today: boolean; weekdays: number[] }
   anniversaries: DashboardAnniversary[]
   errors: PartError[]
 }

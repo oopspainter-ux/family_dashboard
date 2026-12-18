@@ -1,6 +1,6 @@
 # 2. 기술 명세서: 가족 대시보드 MVP
 
-> 상태: **초안 v0.14** (2026-12-18). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
+> 상태: **초안 v0.15** (2026-12-19). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
 
 ---
 
@@ -159,7 +159,7 @@ family_dashboard/
 
 | 테이블 | 주요 컬럼 | 비고 |
 |---|---|---|
-| `households` | `name`, `region_name`, `latitude`, `longitude`, `timezone`(기본 Asia/Seoul), `recycling_weekdays int[]`, `slideshow_idle_minutes`, `slideshow_night_start`, `slideshow_night_end` | 가족과 가족 설정 |
+| `households` | `name`, `region_name`, `latitude`, `longitude`, `timezone`(기본 Asia/Seoul), `recycling_weekdays int[]`(**쓰지 않음**, PRD Q-10), `slideshow_idle_minutes`, `slideshow_night_start`, `slideshow_night_end` | 가족과 가족 설정 |
 | `household_members` | `household_id`, `user_id`(아이는 null), `display_name`, `color`, `role`, `neis_office_code`, `neis_school_code`, `school_name` | `(household_id, user_id)` 유일. 학교 정보는 아이만 |
 | `household_invites` | `household_id`, `code_hash`, `expires_at`, `used_at`, `used_by` | 코드는 **해시만 저장**, 일회용, 기본 48시간 만료 |
 | `events` | `member_id`(null이면 가족 전체), `title`, `starts_at`, `ends_at`, `all_day` | 앱에서 등록한 일정 |
@@ -262,10 +262,10 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | `POST /api/v1/households` | 가족 만들기 (`create_household`) |
 | `POST /api/v1/households/join` | 초대 코드로 합류 (`join_household`) |
 | `POST /api/v1/invites` | 초대 코드 발급 (관리자) |
-| `GET/PATCH /api/v1/household` | 가족 설정 조회·변경 (지역, 분리수거 요일, 슬라이드쇼 설정) |
+| `GET/PATCH /api/v1/household` | 가족 설정 조회·변경 (지역, 슬라이드쇼 설정) |
 | `DELETE /api/v1/household` | 가족 삭제, 관리자 전용 (§6.5) |
 | `GET/POST/PATCH/DELETE /api/v1/members` | 구성원 관리 (아이의 학교 연결 포함) |
-| `GET /api/v1/dashboard?date=YYYY-MM-DD` | **대시보드 한 번에 조회**: 날씨·대기질, 이번 주(월~일) 일정(앱 + 구글 캘린더), 오늘 시간표·준비물·학원·할 일·포인트, 급식·저녁 메뉴, 목록, 메모, 분리수거, 기념일. `date`를 빼면 가족 시간대의 오늘 |
+| `GET /api/v1/dashboard?date=YYYY-MM-DD` | **대시보드 한 번에 조회**: 날씨·대기질, 이번 주(월~일) 일정(앱 + 구글 캘린더), 오늘 시간표·준비물·학원·할 일·포인트, 급식·저녁 메뉴, 목록, 메모, 기념일. `date`를 빼면 가족 시간대의 오늘 |
 | `GET /api/v1/weather` | 가족 지역의 날씨(현재·오늘·내일 예보)와 대기질 (대시보드 응답에도 같은 값이 들어가요) |
 | `GET /api/v1/geocode?q=` | 지역 검색 |
 | `GET /api/v1/schools?q=` | 학교 검색 (NEIS) |
@@ -398,3 +398,4 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | 2026-12-18 | v0.12 | §6.3 업로드에 남은 파일 정리(2시간)와 Storage 직접 업로드 200개 제한(DB 정책) 추가 (WU-15, 사용자 결정) |
 | 2026-12-18 | v0.13 | §10.1 운영 Auth 반영을 §5.2 값만 담은 `DB/prod-auth` 설정으로 (WU-16, 사용자 결정: 개발용 값이 운영에 들어가지 않게) |
 | 2026-12-18 | v0.14 | §10.1·§10.2 Render 배포를 `render.yaml` Blueprint로, 백엔드 빌드에 `--include=dev`, 운영 주소 기록 (WU-17, 사용자 결정: MCP 정적 사이트 도구로는 보안 헤더를 넣을 수 없어서) |
+| 2026-12-19 | v0.15 | 분리수거 요일 제거: `/household`·`/dashboard`에서 뺌, DB 칸은 남김 (PRD Q-10, 사용자 결정) |

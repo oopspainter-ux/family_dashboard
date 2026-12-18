@@ -203,7 +203,6 @@ export interface HouseholdSettings {
   latitude: number | null
   longitude: number | null
   timezone: string
-  recycling_weekdays: number[]
   slideshow_idle_minutes: number
   slideshow_night_start: string | null
   slideshow_night_end: string | null

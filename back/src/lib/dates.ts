@@ -2,7 +2,7 @@ import { isValidTimeZone, zonedTimeToUtc } from '../services/ical.js';
 
 // 대시보드 날짜 계산 (WU-07). 날짜는 'YYYY-MM-DD' 글자로 다루고, 계산은 UTC 달력으로 해요.
 // "오늘"과 하루·한 주의 경계 시각은 가족 시간대(기본 Asia/Seoul) 기준이에요.
-// - 요일: ISO 1(월) ~ 7(일). DB의 weekday·weekdays·recycling_weekdays와 같아요.
+// - 요일: ISO 1(월) ~ 7(일). DB의 weekday·weekdays와 같아요.
 // - 한 주: 월요일 ~ 일요일 (WEEK_STARTS_ON).
 
 export const DEFAULT_TIME_ZONE = 'Asia/Seoul';

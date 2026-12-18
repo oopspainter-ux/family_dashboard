@@ -435,7 +435,7 @@
 /* ⑥ 메모·생활 */
 .life {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -468,20 +468,6 @@
   flex: none;
   font-size: 0.85rem;
   color: var(--color-muted);
-}
-
-.recycling {
-  padding: 0.3rem 0.6rem;
-  border: 2px solid var(--color-border);
-  border-radius: 8px;
-  font-weight: 700;
-}
-
-.recycling.is-today {
-  border-color: var(--color-ok);
-  background: var(--color-ok);
-  color: #fff;
-  font-size: 1.15rem;
 }
 
 .dday {

@@ -122,7 +122,6 @@ function sample(date = '2026-12-18'): Dashboard {
       todo: [{ id: 'l3', title: '가스 점검 신청', done: false }],
     },
     memos: [{ id: 'n1', content: '현관 전구 갈았어요.', author_member_id: 'm-mom', created_at: '2026-12-17T22:30:00+00:00' }],
-    recycling: { today: true, weekdays: [2, 5] },
     anniversaries: [
       { id: 'd1', title: '우리 집 이사한 날', date: '2022-12-18', repeats_yearly: true, next_date: '2026-12-18', days_left: 0 },
       { id: 'd2', title: '가족 여행', date: '2026-12-23', repeats_yearly: false, next_date: '2026-12-23', days_left: 5 },
@@ -182,7 +181,7 @@ describe('대시보드 6칸', () => {
     renderAt('/?date=2026-12-18')
     await screen.findByText('불고기, 된장국')
 
-    for (const name of ['시계·날씨', '이번 주 일정', '아이 존', '오늘 급식·저녁', '장보기·할 일', '메모·분리수거·기념일']) {
+    for (const name of ['시계·날씨', '이번 주 일정', '아이 존', '오늘 급식·저녁', '장보기·할 일', '메모·기념일']) {
       expect(panel(name)).toBeTruthy()
     }
     // ① 시계·날씨·미세먼지·우산
@@ -222,10 +221,10 @@ describe('대시보드 6칸', () => {
     const lists = panel('장보기·할 일')
     expect(within(lists).getByRole('button', { name: /사과/ }).getAttribute('aria-pressed')).toBe('true')
     expect(within(lists).getByRole('button', { name: /가스 점검 신청/ })).toBeTruthy()
-    // ⑥ 메모·분리수거·D-day
-    const life = panel('메모·분리수거·기념일')
+    // ⑥ 메모·D-day (분리수거는 PRD Q-10으로 뺌)
+    const life = panel('메모·기념일')
     expect(within(life).getByText('현관 전구 갈았어요.')).toBeTruthy()
-    expect(within(life).getByText('♻ 오늘은 분리수거 날!')).toBeTruthy()
+    expect(within(life).queryByText(/분리수거/)).toBeNull()
     expect(within(life).getByText('D-DAY')).toBeTruthy()
     expect(within(life).getByText('D-5')).toBeTruthy()
   })

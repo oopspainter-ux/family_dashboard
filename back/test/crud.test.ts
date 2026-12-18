@@ -152,7 +152,6 @@ describe('household (가족 설정)', () => {
         region_name: '서울 강남구',
         latitude: 37.5,
         longitude: 127.04,
-        recycling_weekdays: [2, 5],
         slideshow_idle_minutes: 10,
         slideshow_night_start: '22:00',
         slideshow_night_end: '07:00',
@@ -160,7 +159,6 @@ describe('household (가족 설정)', () => {
     expect(patch.status).toBe(200);
     expect(patch.body.household).toMatchObject({
       region_name: '서울 강남구',
-      recycling_weekdays: [2, 5],
       slideshow_idle_minutes: 10,
       slideshow_night_start: '22:00:00',
     });
@@ -170,8 +168,7 @@ describe('household (가족 설정)', () => {
   });
 
   it.each([
-    ['요일 범위 밖', { recycling_weekdays: [8] }],
-    ['요일 중복', { recycling_weekdays: [1, 1] }],
+    ['분리수거 요일 (뺀 기능)', { recycling_weekdays: [2] }],
     ['없는 시간대', { timezone: 'Mars/Olympus' }],
     ['위도 범위 밖', { latitude: 91 }],
     ['슬라이드쇼 0분', { slideshow_idle_minutes: 0 }],
