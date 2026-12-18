@@ -77,7 +77,7 @@ describe('보호 라우트', () => {
     mock.__setSession(fakeSession())
     fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))
     renderAt('/onboarding')
-    expect(await screen.findByText('대시보드가 곧 여기에 표시돼요.')).toBeTruthy()
+    expect(await screen.findByRole('main', { name: '가족 대시보드' })).toBeTruthy()
     expect(currentPath()).toBe('/')
   })
 
@@ -85,7 +85,7 @@ describe('보호 라우트', () => {
     mock.__setSession(fakeSession())
     fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))
     renderAt('/login?next=%2F%2Fevil.example')
-    await screen.findByText('대시보드가 곧 여기에 표시돼요.')
+    await screen.findByRole('main', { name: '가족 대시보드' })
     expect(currentPath()).toBe('/')
   })
 
@@ -104,7 +104,7 @@ describe('보호 라우트', () => {
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.')
     fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }))
-    expect(await screen.findByText('대시보드가 곧 여기에 표시돼요.')).toBeTruthy()
+    expect(await screen.findByRole('main', { name: '가족 대시보드' })).toBeTruthy()
   })
 
   it('로그아웃하면 로그인 화면, 이후 보호 화면은 다시 /login (CL E-12)', async () => {
@@ -255,7 +255,7 @@ describe('온보딩', () => {
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('가족 이름'), '  테스트 가족 ')
     await user.click(screen.getByRole('button', { name: '가족 만들기' }))
-    expect(await screen.findByText('대시보드가 곧 여기에 표시돼요.')).toBeTruthy()
+    expect(await screen.findByRole('main', { name: '가족 대시보드' })).toBeTruthy()
     const [url, init] = fetchMock.mock.calls[1]
     expect(url).toBe('http://api.test/api/v1/households')
     expect(init.method).toBe('POST')
