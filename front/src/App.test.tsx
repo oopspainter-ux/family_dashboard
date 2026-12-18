@@ -81,6 +81,33 @@ describe('보호 라우트', () => {
     expect(currentPath()).toBe('/')
   })
 
+  it('/manage → /manage/events, 관리 메뉴로 이동 (WU-11)', async () => {
+    mock.__setSession(fakeSession())
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/me')) return jsonResponse(200, ME_WITH_HOUSEHOLD)
+      if (url.includes('/members')) return jsonResponse(200, { members: [] })
+      if (url.includes('/events')) return jsonResponse(200, { events: [] })
+      if (url.includes('/meals')) return jsonResponse(200, { meals: [] })
+      return jsonResponse(200, {})
+    })
+    const user = userEvent.setup()
+    renderAt('/manage')
+    expect(await screen.findByRole('heading', { name: '일정', level: 1 })).toBeTruthy()
+    expect(currentPath()).toBe('/manage/events')
+    // 관리 화면에서는 위쪽 띠의 "관리" 링크 대신 관리 메뉴를 보여 줘요.
+    expect(screen.queryByRole('link', { name: '관리' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: '저녁 메뉴' }))
+    expect(await screen.findByRole('heading', { name: '저녁 메뉴', level: 1 })).toBeTruthy()
+    expect(currentPath()).toBe('/manage/meals')
+  })
+
+  it('없는 관리 경로(/manage/photos 등 아직 없는 화면)는 404', async () => {
+    mock.__setSession(fakeSession())
+    fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))
+    renderAt('/manage/photos')
+    expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeTruthy()
+  })
+
   it('로그인한 상태로 /login?next=//evil → / (외부 주소로 가지 않음, CL E-11)', async () => {
     mock.__setSession(fakeSession())
     fetchMock.mockResolvedValue(jsonResponse(200, ME_WITH_HOUSEHOLD))

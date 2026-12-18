@@ -1,9 +1,14 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { GuestOnly, RequireAuth, RequireHousehold, RequireNoHousehold } from './auth/guards.tsx'
 import AppLayout from './components/AppLayout.tsx'
 import DashboardPage from './pages/dashboard/DashboardPage.tsx'
 import LoginPage from './pages/auth/LoginPage.tsx'
+import ChoresPage from './pages/manage/ChoresPage.tsx'
+import EventsPage from './pages/manage/EventsPage.tsx'
+import KidsPage from './pages/manage/KidsPage.tsx'
+import ManageLayout from './pages/manage/ManageLayout.tsx'
+import MealsPage from './pages/manage/MealsPage.tsx'
 import SignupPage from './pages/auth/SignupPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import OnboardingPage from './pages/onboarding/OnboardingPage.tsx'
@@ -11,7 +16,8 @@ import OnboardingPage from './pages/onboarding/OnboardingPage.tsx'
 // 라우트 (TS §9)
 // - /login, /signup: 로그인하지 않은 사용자만
 // - /onboarding: 로그인 + 가족 없음
-// - /, /manage/*: 로그인 + 가족 있음 (관리 화면은 WU-11·WU-12에서 채워요)
+// - /, /manage/*: 로그인 + 가족 있음
+//   관리 화면 WU-11: events, kids, chores, meals. 나머지(WU-12·WU-14)는 아직 404예요.
 export function AppRoutes() {
   return (
     <Routes>
@@ -26,7 +32,14 @@ export function AppRoutes() {
           </Route>
           <Route element={<RequireHousehold />}>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/manage/*" element={<NotFoundPage />} />
+            <Route path="/manage" element={<ManageLayout />}>
+              <Route index element={<Navigate to="/manage/events" replace />} />
+              <Route path="events" element={<EventsPage />} />
+              <Route path="kids" element={<KidsPage />} />
+              <Route path="chores" element={<ChoresPage />} />
+              <Route path="meals" element={<MealsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
         </Route>
       </Route>
