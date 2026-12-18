@@ -1,0 +1,487 @@
+/* 대시보드 (벽 태블릿 가로 화면, 3m 거리 가독성: 큰 글씨·높은 대비, PRD 4.2) */
+:root {
+  --color-family: #1f2937;
+  --grade-good: #0b5cad;
+  --grade-moderate: #0a6b2e;
+  --grade-bad: #b45309;
+  --grade-very-bad: #b00020;
+}
+
+.app-shell:has(.dashboard) {
+  height: 100vh;
+  min-height: 0;
+}
+
+/* 벽 화면에서는 위쪽 띠를 얇게 */
+.app-shell:has(.dashboard) .app-header {
+  padding: 0.2rem 1rem;
+}
+
+.app-shell:has(.dashboard) .app-header .button {
+  min-height: 38px;
+}
+
+.dashboard {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: var(--color-surface);
+}
+
+/* 안내(고정 날짜·오류)는 칸 높이를 줄이지 않게 위쪽 띠 가운데에 띄워요 */
+.dashboard-notices {
+  position: fixed;
+  top: 0.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: calc(100vw - 22rem);
+}
+
+.notice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.notice-fixed {
+  background: #fff7d6;
+  border: 2px solid #8a6d00;
+}
+
+.notice-error {
+  background: #fff0f2;
+  border: 2px solid var(--color-error);
+  color: var(--color-error);
+}
+
+.notice-error {
+  flex-wrap: nowrap;
+}
+
+.notice-error .button {
+  min-height: 40px;
+}
+
+.dashboard-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 10.5rem) minmax(0, 8rem);
+  grid-template-areas:
+    'clock calendar'
+    'kids calendar'
+    'kids meals'
+    'kids lists'
+    'life life';
+  gap: 0.6rem;
+}
+
+.area-clock { grid-area: clock; }
+.area-calendar { grid-area: calendar; }
+.area-kids { grid-area: kids; }
+.area-meals { grid-area: meals; }
+.area-lists { grid-area: lists; }
+.area-life { grid-area: life; }
+
+.panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.panel-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-muted);
+  letter-spacing: 0.02em;
+}
+
+.panel-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.part-error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.part-errors {
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+/* ① 시계·날씨 */
+.area-clock .panel-body {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.clock-time {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-seconds {
+  font-size: 1.8rem;
+  color: var(--color-muted);
+}
+
+.clock-date {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.weather {
+  flex: 1;
+  min-width: 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.weather-now {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.weather-temp {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.weather-desc {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.weather-today {
+  font-size: 0.95rem;
+}
+
+.umbrella {
+  align-self: flex-start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 8px;
+  background: #0b4fd6;
+  color: #fff;
+  font-weight: 800;
+}
+
+.air {
+  display: flex;
+  gap: 1rem;
+  font-size: 1rem;
+}
+
+.grade-good { color: var(--grade-good); }
+.grade-moderate { color: var(--grade-moderate); }
+.grade-bad { color: var(--grade-bad); }
+.grade-very-bad { color: var(--grade-very-bad); }
+
+/* ② 이번 주 */
+.week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.week-day {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 8px;
+}
+
+.week-day.is-today {
+  background: #e8f0ff;
+  outline: 2px solid var(--color-primary);
+}
+
+.week-day.is-past {
+  opacity: 0.55;
+}
+
+.week-day-label {
+  font-weight: 800;
+}
+
+.week-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.event {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 8px solid var(--color-family);
+}
+
+.event-time {
+  flex: none;
+  min-width: 3.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+
+.event-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.event-who {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* 체크 버튼 (③ 할 일, ⑤ 목록): 손가락으로 누르기 쉽게 크게 */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.2rem 0.8rem 0.2rem 0.4rem;
+  border: 2px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.check-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--color-border);
+  border-radius: 6px;
+  font-weight: 900;
+}
+
+.check.is-done {
+  background: #eef7f0;
+}
+
+.check.is-done .check-box {
+  background: var(--color-ok);
+  border-color: var(--color-ok);
+  color: #fff;
+}
+
+.check.is-done .check-text {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
+.check-points {
+  color: #8a6d00;
+}
+
+/* ③ 아이 존 */
+.kids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.kid {
+  padding: 0.4rem 0.6rem;
+  border: 3px solid;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.kid-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.kid-points {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.kid-line {
+  margin: 0;
+}
+
+.kid-line strong {
+  margin-right: 0.3rem;
+}
+
+/* ④ 급식·저녁 */
+.meals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.meal {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.meal-label {
+  font-weight: 800;
+}
+
+.meal-dishes {
+  font-weight: 600;
+}
+
+/* ⑤ 목록 */
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.list-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* ⑥ 메모·생활 */
+.life {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 1rem;
+}
+
+.memos,
+.anniversaries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.memo {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding-left: 0.5rem;
+  border-left: 6px solid var(--color-family);
+}
+
+.memo-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.memo-author {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.recycling {
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.recycling.is-today {
+  border-color: var(--color-ok);
+  background: var(--color-ok);
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.dday {
+  display: inline-block;
+  min-width: 4.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.anniversaries .is-today {
+  font-weight: 800;
+  color: var(--color-error);
+}
