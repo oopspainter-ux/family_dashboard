@@ -3,13 +3,14 @@
 exports[`샘플 데이터 스냅숏 > 2026-12-18(금)의 응답 전체가 기대값과 같아요 1`] = `
 {
   "air_quality": {
-    "observed_at": "2026-12-18T08:00",
+    "observed_at": "2026-12-18T23:00",
     "pm10": 42,
     "pm10_grade": "moderate",
     "pm10_grade_label": "보통",
-    "pm2_5": 38.5,
+    "pm2_5": 38,
     "pm2_5_grade": "bad",
     "pm2_5_grade_label": "나쁨",
+    "station_name": "송도",
   },
   "anniversaries": [
     {

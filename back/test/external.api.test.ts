@@ -12,7 +12,7 @@ import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from
 // 가족 A(adminA) / 가족 B(adminB): B는 A의 캘린더를 보거나 지울 수 없어야 해요.
 
 const fake = fakeFetcher();
-const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key' });
+const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key' });
 const app = createApp(loadConfig(), services);
 const noKeyApp = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher }));
 
@@ -31,7 +31,8 @@ const URL_2 = 'https://calendar.google.com/calendar/ical/dad.test%40gmail.com/pr
 
 const setDefaultRoutes = () => {
   fake.set('api.open-meteo.com/v1/forecast', () => json(fixture('open-meteo-forecast.json')));
-  fake.set('air-quality-api.open-meteo.com/v1/air-quality', () => json(fixture('open-meteo-air.json')));
+  fake.set('apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList', () => json(fixture('airkorea-stations.json')));
+  fake.set('apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty', () => json(fixture('airkorea-measure.json')));
   fake.set('geocoding-api.open-meteo.com/v1/search', () => json(fixture('open-meteo-geocode.json')));
   fake.set('open.neis.go.kr/hub/schoolInfo', () => json(fixture('neis-schools.json')));
   fake.set('calendar.google.com', (url) =>
@@ -53,6 +54,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   services.weather.clearCache();
+  services.air.clearCache();
   services.ical.clearCache();
   services.neis.clearCache();
   fake.calls.length = 0;
@@ -95,11 +97,13 @@ describe('GET /weather', () => {
     expect(res.body.region_name).toBe('서울특별시');
     expect(res.body.errors).toEqual([]);
     expect(res.body.weather).toMatchObject({ current: { temperature: 2.5, description: '흐림' }, umbrella: { needed: true } });
-    expect(res.body.air_quality).toMatchObject({ pm10_grade: 'moderate', pm2_5_grade: 'bad' });
+    expect(res.body.air_quality).toMatchObject({ pm10_grade: 'moderate', pm2_5_grade: 'bad', station_name: '중구' });
+    // 에어코리아 키는 쿼리로만 보내고 응답에는 넣지 않아요
+    expect(JSON.stringify(res.body)).not.toContain('fake-airkorea-key');
   });
 
   it('대기질만 실패하면 그 부분만 오류 (CL: 외부 실패 시 부분 응답)', async () => {
-    fake.set('air-quality-api.open-meteo.com/v1/air-quality', () => json({ reason: 'down' }, 503));
+    fake.set('apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty', () => json({ reason: 'down' }, 503));
     const res = await request(app).get(api('/weather')).set(auth(adminA));
     expect(res.status).toBe(200);
     expect(res.body.weather).not.toBeNull();

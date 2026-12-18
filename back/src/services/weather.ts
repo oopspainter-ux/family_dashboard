@@ -2,12 +2,11 @@ import { z } from 'zod';
 import { TtlCache } from '../lib/cache.js';
 import { ExternalError, type Fetcher, fetchJson } from './http.js';
 
-// 날씨·대기질·지역 검색: Open-Meteo (키 필요 없음, TS §7).
-// 날씨·대기질은 30분 캐시, 지역 검색은 캐시 없음.
+// 날씨·지역 검색: Open-Meteo (키 필요 없음, TS §7). 날씨는 30분 캐시, 지역 검색은 캐시 없음.
+// 미세먼지는 에어코리아(services/airkorea.ts, PRD Q-11). 등급 계산과 응답 모양은 여기 있어요.
 
 export const OPEN_METEO = {
   forecast: 'https://api.open-meteo.com/v1/forecast',
-  airQuality: 'https://air-quality-api.open-meteo.com/v1/air-quality',
   geocoding: 'https://geocoding-api.open-meteo.com/v1/search',
 } as const;
 
@@ -62,6 +61,7 @@ export function needsUmbrella(input: {
 
 export type AirGrade = 'good' | 'moderate' | 'bad' | 'very_bad';
 const GRADE_LABEL: Record<AirGrade, string> = { good: '좋음', moderate: '보통', bad: '나쁨', very_bad: '매우 나쁨' };
+export const gradeLabel = (grade: AirGrade | null): string | null => (grade ? GRADE_LABEL[grade] : null);
 
 // 환경부 미세먼지 예보 등급 기준 (㎍/㎥)
 export function gradePm10(value: number | null): AirGrade | null {
@@ -96,10 +96,6 @@ const forecastSchema = z.object({
     precipitation_probability_max: z.array(num).min(1),
     precipitation_sum: z.array(num).min(1),
   }),
-});
-
-const airSchema = z.object({
-  current: z.object({ time: z.string(), pm10: num, pm2_5: num }),
 });
 
 const geocodeSchema = z.object({
@@ -155,6 +151,8 @@ export interface AirQuality {
   pm2_5_grade: AirGrade | null;
   pm10_grade_label: string | null;
   pm2_5_grade_label: string | null;
+  /** 에어코리아 측정소 이름 */
+  station_name: string | null;
 }
 
 export interface Place {
@@ -216,21 +214,6 @@ export function toWeather(raw: unknown): Weather {
   };
 }
 
-export function toAirQuality(raw: unknown): AirQuality {
-  const { current } = parse(airSchema, raw);
-  const pm10Grade = gradePm10(current.pm10);
-  const pm25Grade = gradePm25(current.pm2_5);
-  return {
-    observed_at: current.time,
-    pm10: current.pm10,
-    pm2_5: current.pm2_5,
-    pm10_grade: pm10Grade,
-    pm2_5_grade: pm25Grade,
-    pm10_grade_label: pm10Grade && GRADE_LABEL[pm10Grade],
-    pm2_5_grade_label: pm25Grade && GRADE_LABEL[pm25Grade],
-  };
-}
-
 export function toPlaces(raw: unknown): Place[] {
   const { results = [] } = parse(geocodeSchema, raw);
   return results.map((r) => {
@@ -253,7 +236,6 @@ export function createWeatherService(opts: { fetcher: Fetcher; now?: () => numbe
   const limits = { fetcher: opts.fetcher, maxBytes: MAX_BYTES };
   const cacheOpts = { ttlMs: CACHE_TTL_MS, errorTtlMs: ERROR_TTL_MS, maxEntries: 200, now: opts.now };
   const forecastCache = new TtlCache<Weather>(cacheOpts);
-  const airCache = new TtlCache<AirQuality>(cacheOpts);
   // 좌표는 소수 셋째 자리(약 100m)까지만 키로 써요.
   const keyOf = (loc: Location) => `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)},${loc.timezone}`;
 
@@ -273,19 +255,6 @@ export function createWeatherService(opts: { fetcher: Fetcher; now?: () => numbe
       });
     },
 
-    airQuality(loc: Location): Promise<AirQuality> {
-      return airCache.getOrLoad(keyOf(loc), async () => {
-        const url = new URL(OPEN_METEO.airQuality);
-        url.search = new URLSearchParams({
-          latitude: String(loc.latitude),
-          longitude: String(loc.longitude),
-          current: 'pm10,pm2_5',
-          timezone: loc.timezone,
-        }).toString();
-        return toAirQuality(await fetchJson(url.href, limits));
-      });
-    },
-
     async geocode(query: string): Promise<Place[]> {
       const url = new URL(OPEN_METEO.geocoding);
       url.search = new URLSearchParams({ name: query, count: '10', language: 'ko', format: 'json' }).toString();
@@ -294,7 +263,6 @@ export function createWeatherService(opts: { fetcher: Fetcher; now?: () => numbe
 
     clearCache() {
       forecastCache.clear();
-      airCache.clear();
     },
   };
 }

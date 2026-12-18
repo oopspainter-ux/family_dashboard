@@ -7,6 +7,12 @@ import { createIcalService, expandIcs, maskIcalUrl, normalizeIcalUrl, zonedTimeT
 import { createNeisService, parseDish, toMealDay, toSchools } from '../src/services/neis.js';
 import { createWeatherService, gradePm10, gradePm25, needsUmbrella, toPlaces } from '../src/services/weather.js';
 import { fakeFetcher, fixture, hang, json, text } from './helpers/fakeFetch.js';
+import {
+  createAirKoreaService,
+  nearestStations,
+  toObservedAt,
+  toStations,
+} from '../src/services/airkorea.js';
 
 // WU-06 외부 연동 서비스 테스트. 실제 외부 API는 부르지 않아요(가짜 응답·로컬 서버).
 
@@ -234,17 +240,7 @@ describe('날씨 (Open-Meteo)', () => {
     expect(needsUmbrella({ probabilityMax: null, precipitationSum: null, currentCondition: 'fog' }).needed).toBe(false);
   });
 
-  it('대기질 → 등급 (환경부 기준)', async () => {
-    const fake = fakeFetcher({ 'air-quality-api.open-meteo.com/v1/air-quality': () => json(fixture('open-meteo-air.json')) });
-    expect(await createWeatherService({ fetcher: fake.fetcher }).airQuality(seoul)).toEqual({
-      observed_at: '2026-12-18T08:00',
-      pm10: 42,
-      pm2_5: 38.5,
-      pm10_grade: 'moderate',
-      pm2_5_grade: 'bad',
-      pm10_grade_label: '보통',
-      pm2_5_grade_label: '나쁨',
-    });
+  it('미세먼지 등급 (환경부 기준)', () => {
     expect([gradePm10(30), gradePm10(31), gradePm10(81), gradePm10(151)]).toEqual(['good', 'moderate', 'bad', 'very_bad']);
     expect([gradePm25(15), gradePm25(16), gradePm25(36), gradePm25(76)]).toEqual(['good', 'moderate', 'bad', 'very_bad']);
   });
@@ -501,4 +497,80 @@ describe('iCal 해석·반복 일정 펼치기', () => {
     const fake = fakeFetcher({ 'calendar.google.com': hang });
     await expect(createIcalService({ fetcher: fake.fetcher }).fetchFeed(PRIVATE_URL)).rejects.toMatchObject({ kind: 'timeout' });
   }, 10_000);
+});
+
+describe('에어코리아 미세먼지 (PRD Q-11)', () => {
+  const STATIONS = 'apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList';
+  const MEASURE = 'apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty';
+  const songdo = { latitude: 37.3849, longitude: 126.6471 };
+  const KEY = 'fake-airkorea-key';
+
+  it('측정소 목록: PM10·PM2.5를 재는 곳만, dmX=위도 dmY=경도', () => {
+    const list = toStations(JSON.parse(fixture('airkorea-stations.json')));
+    expect(list.map((s) => s.name)).toEqual(['송도', '논현', '중구']);
+    expect(list[0]).toEqual({ name: '송도', latitude: 37.382084, longitude: 126.654663 });
+    expect(nearestStations(list, songdo.latitude, songdo.longitude).map((s) => s.name)).toEqual(['송도', '논현', '중구']);
+    // 50km보다 먼 곳만 있으면 고르지 않아요
+    expect(nearestStations(list, 33.5, 126.53)).toEqual([]);
+  });
+
+  it('측정 시각 "24:00"은 다음 날 0시', () => {
+    expect(toObservedAt('2026-12-18 24:00')).toBe('2026-12-19T00:00');
+    expect(toObservedAt('2026-12-18 09:00')).toBe('2026-12-18T09:00');
+    expect(toObservedAt('잘못된 값')).toBeNull();
+  });
+
+  it('가장 가까운 측정소의 최근 정상 값 (통신장애 시각은 건너뜀), 키는 쿼리로만', async () => {
+    const fake = fakeFetcher({
+      [STATIONS]: () => json(fixture('airkorea-stations.json')),
+      [MEASURE]: () => json(fixture('airkorea-measure.json')),
+    });
+    const svc = createAirKoreaService({ fetcher: fake.fetcher, apiKey: KEY });
+    expect(await svc.airQuality(songdo)).toEqual({
+      observed_at: '2026-12-18T23:00',
+      pm10: 42,
+      pm2_5: 38,
+      pm10_grade: 'moderate',
+      pm2_5_grade: 'bad',
+      pm10_grade_label: '보통',
+      pm2_5_grade_label: '나쁨',
+      station_name: '송도',
+    });
+    const measure = fake.calls.find((u) => u.pathname.endsWith('getMsrstnAcctoRltmMesureDnsty'))!;
+    expect(measure.searchParams.get('stationName')).toBe('송도');
+    expect(measure.searchParams.get('serviceKey')).toBe(KEY);
+    expect(measure.searchParams.get('returnType')).toBe('json');
+
+    // 캐시: 다시 불러도 외부 호출 없음 (측정소 목록 1번, 측정값 1번)
+    await svc.airQuality(songdo);
+    expect(fake.calls).toHaveLength(2);
+  });
+
+  it('가장 가까운 곳 값이 비어 있으면 다음 측정소', async () => {
+    const fake = fakeFetcher({
+      [STATIONS]: () => json(fixture('airkorea-stations.json')),
+      [MEASURE]: (url) => json(fixture(url.searchParams.get('stationName') === '송도' ? 'airkorea-empty.json' : 'airkorea-measure.json')),
+    });
+    const air = await createAirKoreaService({ fetcher: fake.fetcher, apiKey: KEY }).airQuality(songdo);
+    expect(air.station_name).toBe('논현');
+  });
+
+  it('키 오류(resultCode≠00)·키 없음·근처 측정소 없음은 실패 (주소·키를 오류에 넣지 않음)', async () => {
+    const keyError = fakeFetcher({ [STATIONS]: () => json(fixture('airkorea-key-error.json')) });
+    const err = await createAirKoreaService({ fetcher: keyError.fetcher, apiKey: KEY })
+      .airQuality(songdo)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExternalError);
+    expect(String((err as Error).message)).not.toContain(KEY);
+    expect(String((err as Error).message)).not.toContain('apis.data.go.kr');
+
+    const none = fakeFetcher({});
+    await expect(createAirKoreaService({ fetcher: none.fetcher }).airQuality(songdo)).rejects.toMatchObject({ kind: 'not_configured' });
+    expect(none.calls).toHaveLength(0);
+
+    const far = fakeFetcher({ [STATIONS]: () => json(fixture('airkorea-stations.json')) });
+    await expect(
+      createAirKoreaService({ fetcher: far.fetcher, apiKey: KEY }).airQuality({ latitude: 35.68, longitude: 139.69 }),
+    ).rejects.toMatchObject({ kind: 'invalid' });
+  });
 });

@@ -1,6 +1,6 @@
 # 2. 기술 명세서: 가족 대시보드 MVP
 
-> 상태: **초안 v0.15** (2026-12-19). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
+> 상태: **초안 v0.16** (2026-12-19). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
 
 ---
 
@@ -40,7 +40,7 @@
 | 백엔드 | Node.js + **Express** + **TypeScript**, 검증 `zod`, 보안 헤더 `helmet`, `cors` | Render **Web Service** |
 | iCal 해석 | `node-ical` (반복 일정 포함) | 백엔드 |
 | DB·인증·파일·실시간 | Supabase (Postgres 17, Auth, Storage, Realtime) | 로컬: Supabase CLI + **Docker Desktop** / 운영: Supabase Cloud **서울** |
-| 외부 API | Open-Meteo (날씨, 대기질, 지역 검색, 키 불필요), **NEIS 교육정보 개방 포털** (학교 검색, 급식, API 키 필요), **구글 캘린더 비공개 iCal 주소** | 백엔드에서 호출 |
+| 외부 API | Open-Meteo (날씨, 지역 검색, 키 불필요), **에어코리아** (미세먼지, 공공데이터포털 API 키 필요), **NEIS 교육정보 개방 포털** (학교 검색, 급식, API 키 필요), **구글 캘린더 비공개 iCal 주소** | 백엔드에서 호출 |
 | 테스트 | 백엔드 `vitest` + `supertest`, DB `supabase test db` (pgTAP) | — |
 | Node 버전 | 로컬 v26, 배포는 Render 지원 LTS(24.x). `engines`는 `>=22`로 지정 | — |
 
@@ -115,6 +115,7 @@ family_dashboard/
 | `SUPABASE_SECRET_KEY` | 서비스 롤(secret) 키. **탈퇴·가족 삭제 전용** (**비밀**) |
 | `ALLOWED_ORIGINS` | CORS 허용 주소 목록 (쉼표 구분) |
 | `NEIS_API_KEY` | NEIS 교육정보 개방 포털 인증키 (**비밀**) |
+| `AIRKOREA_API_KEY` | 공공데이터포털 일반 인증키(Decoding). 에어코리아 대기오염정보·측정소정보 API에 같이 써요 (**비밀**). 비어 있으면 미세먼지 칸만 "불러오지 못함" |
 | `NODE_ENV` | `development` / `production` |
 
 - 서비스 롤(secret) 키는 RLS를 건너뛰는 키예요. `back/.env`와 Render 환경 변수에만 두고, 코드에서는 `services/admin` 모듈 하나에서만 불러요.
@@ -236,7 +237,8 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 
 | 연동 | 방식 | 캐시 | 실패 시 |
 |---|---|---|---|
-| 날씨·대기질 | Open-Meteo Forecast + Air Quality API (가족의 위도·경도) | 30분 | ① 칸에 "날씨를 불러오지 못함" |
+| 날씨 | Open-Meteo Forecast API (가족의 위도·경도) | 30분 | ① 칸에 "날씨를 불러오지 못함" |
+| 미세먼지 | **에어코리아**: 측정소정보 `getMsrstnList`(전국 측정소 위도·경도, PM10·PM2.5 측정소만)로 가족 좌표에서 가장 가까운 측정소(50km 안)를 고르고, 대기오염정보 `getMsrstnAcctoRltmMesureDnsty`(`ver=1.3`)로 그 측정소의 최근 값을 가져와요. 값이 비어 있으면(점검 등) 다음으로 가까운 측정소(최대 3곳). 등급은 환경부 기준으로 우리가 계산 | 측정소 목록 하루, 측정값 30분 | ① 칸에 "대기질을 불러오지 못함" |
 | 지역 검색 | Open-Meteo Geocoding API | 없음 | 설정 화면 오류 안내 |
 | 구글 캘린더 | 구성원별 **비공개 iCal 주소**를 백엔드가 받아 해석. 반복 일정을 이번 주 범위로 펼침. **읽기 전용** | 15분 | 해당 캘린더만 빠지고 `last_error` 기록 |
 | NEIS 학교 검색 | `schoolInfo` API (학교 이름 검색 → 교육청 코드·학교 코드) | 없음 | 설정 화면 오류 안내 |
@@ -286,7 +288,7 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 - `helmet`으로 보안 헤더를 적용해요.
 - CORS는 `ALLOWED_ORIGINS`에 있는 주소만 허용해요.
 - 요청 본문 크기를 제한해요 (예: 100KB). 사진 파일은 백엔드를 거치지 않아요.
-- 외부 호출(iCal, NEIS, Open-Meteo)에는 시간 제한(예: 5초)과 응답 크기 제한을 둬요.
+- 외부 호출(iCal, NEIS, Open-Meteo, 에어코리아)에는 시간 제한(예: 5초)과 응답 크기 제한을 둬요.
 - 운영 환경에서는 오류 스택을 숨기고, 로그에 토큰·비밀번호·iCal 주소·API 키를 남기지 않아요.
 - 요청 제한(rate limit)은 MVP에서 생략해요 (PRD 5장).
 
@@ -320,7 +322,7 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
   - Supabase MCP: 프로젝트 조회·생성, 마이그레이션 적용(`apply_migration`)·목록 확인, 보안 점검(`get_advisors`), API 주소와 공개 키 확인, 로그 확인
   - Render MCP: 루트 `render.yaml`(Blueprint)로 Static Site·Web Service 생성·변경(`create_blueprint`·`plan_blueprint`·`approve_blueprint`), 환경 변수 이름 확인, 배포 상태와 로그 확인
     - MCP의 `create_static_site`로는 보안 헤더·rewrite를 넣을 수 없어서 Blueprint를 써요 (WU-17, 사용자 결정). 서비스 설정은 `render.yaml`에서만 고치고, 고친 뒤 push → `plan_blueprint` → 승인해요(자동 동기화 꺼 둠).
-    - 비밀 값(`SUPABASE_SECRET_KEY`, `NEIS_API_KEY`)은 `sync: false`로 두고 사용자가 Render 대시보드에서 직접 넣어요.
+    - 비밀 값(`SUPABASE_SECRET_KEY`, `NEIS_API_KEY`, `AIRKOREA_API_KEY`)은 `sync: false`로 두고 사용자가 Render 대시보드에서 직접 넣어요.
   - CLI가 필요한 예: Auth·Storage 설정 반영(`supabase config push`), 로컬 Supabase 실행·초기화, 프로젝트 연결(`supabase link`)
   - 운영 Auth 반영은 로컬 `DB/supabase/config.jsonc` 전체가 아니라 **§5.2 값만 담은 `DB/prod-auth/supabase/config.jsonc`**로 해요 (`npx supabase config push --workdir DB/prod-auth --remote=<프로젝트 ref>`). 로컬 파일에는 이메일 발송 간격 1초, MFA 끔 같은 개발용 값이 있어서예요. 선언하지 않은 값은 운영 기본값 그대로 남아요.
 - CLI를 쓸 때는 이유를 작업 기록에 남겨요.
@@ -374,6 +376,7 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | T-6 | 최소 비밀번호 길이 **8자** (+ 영문 대·소문자, 숫자 포함) |
 | T-10 | 무료 Render의 **콜드 스타트를 MVP에서 허용** |
 | T-11 | 대시보드의 **한 주는 월요일~일요일**, 날짜 경계는 가족 시간대(기본 Asia/Seoul) 0시. 날씨·대기질도 `/dashboard` 응답에 포함 (WU-07) |
+| T-12 | 미세먼지는 **에어코리아 가장 가까운 측정소** (PRD Q-11). Open-Meteo 대기질은 Render 공유 IP가 429로 막혀서 뺐어요 |
 
 ### 12.2 결정 필요 ❓
 | ID | 질문 | 현재 초안의 가정 |
@@ -399,3 +402,4 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | 2026-12-18 | v0.13 | §10.1 운영 Auth 반영을 §5.2 값만 담은 `DB/prod-auth` 설정으로 (WU-16, 사용자 결정: 개발용 값이 운영에 들어가지 않게) |
 | 2026-12-18 | v0.14 | §10.1·§10.2 Render 배포를 `render.yaml` Blueprint로, 백엔드 빌드에 `--include=dev`, 운영 주소 기록 (WU-17, 사용자 결정: MCP 정적 사이트 도구로는 보안 헤더를 넣을 수 없어서) |
 | 2026-12-19 | v0.15 | 분리수거 요일 제거: `/household`·`/dashboard`에서 뺌, DB 칸은 남김 (PRD Q-10, 사용자 결정) |
+| 2026-12-19 | v0.16 | 미세먼지를 에어코리아로 (§2, §4.1 `AIRKOREA_API_KEY`, §7, T-12, PRD Q-11, 사용자 결정) |
