@@ -9,7 +9,7 @@ import type { AuthContext } from '../types/express.js';
 const BEARER_PATTERN = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
 const MAX_TOKEN_LENGTH = 8192;
 
-// 인증 미들웨어: Bearer 토큰을 auth.getClaims로 검증하고,
+// 인증 미들웨어: Bearer 토큰을 auth.getClaims(서명·만료)와 auth.getUser(지금도 있는 사용자·세션)로 검증하고,
 // 그 토큰을 넣은 Supabase 클라이언트를 req.auth에 붙여요 (TS §5.1).
 export function requireAuth(config: AppConfig): RequestHandler {
   const verifier = createVerifierClient(config);
@@ -33,6 +33,17 @@ export function requireAuth(config: AppConfig): RequestHandler {
     if (!claims || typeof claims.sub !== 'string' || !claims.sub || claims.role !== 'authenticated') {
       return next(unauthorized());
     }
+
+    // 서명이 맞아도 탈퇴한 사용자·로그아웃한 세션의 토큰일 수 있어요 (ES256 서명은 로컬에서만 확인됨).
+    // Auth 서버에 한 번 더 물어 지금도 유효한 사용자·세션인지 확인해요 (CL S-103, TS §5.1).
+    const { data: current, error: userError } = await verifier.auth.getUser(token);
+    if (userError) {
+      if (isAuthRetryableFetchError(userError)) {
+        return next(new AppError(503, 'AUTH_UNAVAILABLE', '인증 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'));
+      }
+      return next(unauthorized());
+    }
+    if (current?.user?.id !== claims.sub) return next(unauthorized());
 
     req.auth = {
       userId: claims.sub,

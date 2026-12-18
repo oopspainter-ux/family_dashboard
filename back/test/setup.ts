@@ -7,6 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.SUPABASE_URL = env.apiUrl;
 process.env.SUPABASE_PUBLISHABLE_KEY = env.publishableKey;
 process.env.TEST_DB_URL = env.dbUrl;
+// 로컬 secret 키: 앱의 services/admin만 읽어요 (테스트 코드는 쓰지 않아요).
+process.env.SUPABASE_SECRET_KEY = env.secretKey;
 process.env.ALLOWED_ORIGINS = 'http://localhost:5173';
 
 setLogSilent(true);
