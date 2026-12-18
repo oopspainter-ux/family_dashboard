@@ -61,7 +61,7 @@
 | WU-11 | 관리 화면 1 (일정·아이·할 일·식단) | ✅ | `wu-11-manage-1` (PR #16) | [WU-11](handoff/WU-11.md) |
 | WU-12 | 관리 화면 2 (목록·메모·기념일·가족 설정·캘린더·탈퇴·삭제) | ✅ | `wu-12-manage-2` (PR #17) | [WU-12](handoff/WU-12.md) |
 | WU-13 | 실시간 반영 | ✅ | `wu-13-realtime` (PR #18) | [WU-13](handoff/WU-13.md) |
-| WU-14 | 사진 관리 + 슬라이드쇼 | ✅ | `wu-14-photos-slideshow` (PR 생성 예정) | [WU-14](handoff/WU-14.md) |
+| WU-14 | 사진 관리 + 슬라이드쇼 | ✅ | `wu-14-photos-slideshow` (PR #19) | [WU-14](handoff/WU-14.md) |
 | WU-15 | 로컬 통합 점검, 보안 자동 점검 스크립트, 보안 검토 | ⬜ | | |
 | WU-16 | Supabase 운영 이식 | ⬜ | | |
 | WU-17 | Render 배포 (백엔드·프론트) | ⬜ | | |
