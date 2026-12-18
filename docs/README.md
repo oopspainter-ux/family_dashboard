@@ -64,7 +64,7 @@
 | WU-14 | 사진 관리 + 슬라이드쇼 | ✅ | `wu-14-photos-slideshow` (PR #19) | [WU-14](handoff/WU-14.md) |
 | WU-15 | 로컬 통합 점검, 보안 자동 점검 스크립트, 보안 검토 | ✅ | `wu-15-security-check` (PR #20) | [WU-15](handoff/WU-15.md) |
 | WU-16 | Supabase 운영 이식 | ✅ | `wu-16-supabase-prod` (PR #21) | [WU-16](handoff/WU-16.md) |
-| WU-17 | Render 배포 (백엔드·프론트) | ✅ | `wu-17-render-deploy` | [WU-17](handoff/WU-17.md) |
+| WU-17 | Render 배포 (백엔드·프론트) | ✅ | `wu-17-render-deploy` (PR #22) | [WU-17](handoff/WU-17.md) |
 | WU-18 | 운영 전 최종 점검 | ⬜ | | |
 
 ---
