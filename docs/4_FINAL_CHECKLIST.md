@@ -1,6 +1,6 @@
 # 4. 최종 프로젝트 체크리스트: 가족 대시보드 MVP
 
-> 상태: **초안 v0.5** (2026-12-19). WU-18 점검 결과를 적었어요.
+> 상태: **초안 v0.6** (2026-12-19). WU-18 점검 결과를 적었어요.
 > 모듈별 완료 조건은 `3_WORK_UNITS.md`에 있어요. 이 문서는 **전체 작업이 끝난 뒤 제품 전체를 한 번에 검증**하는 문서예요.
 
 ---
@@ -179,7 +179,7 @@
 | ID | 확인 내용 | 확인 방법 | 기대 결과 | 결과 |
 |---|---|---|---|---|
 | S-10 | **모든 테이블에 RLS가 켜짐** | SQL로 `public` 스키마 테이블의 RLS 상태 조회 | 전부 켜짐 | ✅ 운영 MCP: 15개 모두 켜짐 |
-| S-11 | Supabase 보안 점검 통과 | Supabase MCP `get_advisors`(security) | 경고 0건. 단, RPC 3개(`create_household`, `create_invite`, `join_household`)의 "Signed-In Users Can Execute SECURITY DEFINER Function" 경고 3건은 허용 (C-5) | ✅ 운영 MCP: RPC 3건(C-5) + 유출 비밀번호 차단 꺼짐 1건(PRD 5장 #3, L-02) |
+| S-11 | Supabase 보안 점검 통과 | Supabase MCP `get_advisors`(security) | 경고 0건. 단, RPC 3개(`create_household`, `create_invite`, `join_household`)의 "Signed-In Users Can Execute SECURITY DEFINER Function" 경고 3건과 "Leaked Password Protection Disabled" 경고 1건은 허용 (C-5) | ✅ 운영 MCP: RPC 3건(C-5) + 유출 비밀번호 차단 꺼짐 1건(PRD 5장 #3, L-02) |
 | S-12 | 로그인하지 않은 사용자(anon)는 아무것도 못 읽음 | 🤖 공개 키만으로 Supabase REST API에 모든 테이블 조회 | 빈 결과 또는 거부 | ✅ 운영 🤖 |
 | S-13 | **다른 가족 데이터 조회 불가 (Supabase 직접 호출)** | 🤖 `B1` 토큰으로 Supabase REST API에 가족 A의 모든 테이블 조회 | 0건 | ✅ 운영 🤖 |
 | S-14 | **다른 가족 데이터 추가·수정·삭제 불가 (Supabase 직접 호출)** | 🤖 `B1` 토큰으로 `household_id`를 가족 A로 바꿔 추가, A의 행 수정·삭제 시도 | 모두 실패 | ✅ 운영 🤖 |
@@ -328,7 +328,7 @@ MVP에서 의도적으로 생략한 항목이에요. **외부 사용자에게 �
 | C-2 | 핵심 보안 점검(🤖 표시 항목)은 **스크립트로 자동화** (WU-15에서 작성, `npm run check:security`) |
 | C-3 | 벽 태블릿 기기는 미정 → **Android Chrome과 iPadOS Safari 모두 점검**, 기기가 정해지면 줄임 |
 | C-4 | **계정 탈퇴와 가족 삭제를 MVP에 포함** (F-36~F-38, S-103~S-106) |
-| C-5 | S-11에서 RPC 3개의 security definer 경고 3건은 **허용**. TS §6.2가 로그인 사용자 실행용으로 정한 함수라 없앨 수 없고, 권한은 S-16·S-17로 따로 점검해요 (WU-01 인계 메모) |
+| C-5 | S-11에서 RPC 3개의 security definer 경고 3건은 **허용**. TS §6.2가 로그인 사용자 실행용으로 정한 함수라 없앨 수 없고, 권한은 S-16·S-17로 따로 점검해요 (WU-01 인계 메모). "Leaked Password Protection Disabled" 경고 1건도 **허용**. PRD 5장 #3에 따라 MVP는 길이·복잡도 규칙만 적용하고, 운영 전에 켜요(L-02, Supabase Pro 요금제 이상) (WU-18, 사용자 결정) |
 
 ---
 ## 9. 실패 기록
@@ -347,3 +347,4 @@ MVP에서 의도적으로 생략한 항목이에요. **외부 사용자에게 �
 | 2026-12-18 | v0.3 | S-40·S-41을 Broadcast 방식(가족별 비공개 채널)에 맞게 수정 (TS v0.11) |
 | 2026-12-18 | v0.4 | S-11에서 RPC 경고 3건 허용 (C-5, 사용자 결정) |
 | 2026-12-19 | v0.5 | WU-18 운영 점검 결과 기록, 결과 표시(운영·로컬·⏳) 설명, 7장에 현재 상태와 L-08·L-09 추가 |
+| 2026-12-19 | v0.6 | C-5·S-11에 유출 비밀번호 차단 경고 1건 허용 추가 (사용자 결정) |
