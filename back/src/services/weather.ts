@@ -1,40 +1,17 @@
 import { z } from 'zod';
-import { TtlCache } from '../lib/cache.js';
 import { ExternalError, type Fetcher, fetchJson } from './http.js';
 
-// 날씨·지역 검색: Open-Meteo (키 필요 없음, TS §7). 날씨는 30분 캐시, 지역 검색은 캐시 없음.
-// 미세먼지는 에어코리아(services/airkorea.ts, PRD Q-11). 등급 계산과 응답 모양은 여기 있어요.
+// 지역 검색: Open-Meteo Geocoding (키 필요 없음, 캐시 없음, TS §7).
+// 날씨는 기상청(services/kma.ts, PRD Q-12), 미세먼지는 에어코리아(services/airkorea.ts, PRD Q-11).
+// 응답 모양(Weather·AirQuality)과 우산·미세먼지 등급 판단은 여기 있어요.
 
 export const OPEN_METEO = {
-  forecast: 'https://api.open-meteo.com/v1/forecast',
   geocoding: 'https://geocoding-api.open-meteo.com/v1/search',
 } as const;
 
-const CACHE_TTL_MS = 30 * 60 * 1000;
-const ERROR_TTL_MS = 60 * 1000;
 const MAX_BYTES = 256 * 1024;
 
 export type Condition = 'clear' | 'partly_cloudy' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'thunder' | 'unknown';
-
-// WMO 날씨 코드 → 화면용 분류와 한국어 설명
-export function describeWeatherCode(code: number): { condition: Condition; description: string } {
-  if (code === 0) return { condition: 'clear', description: '맑음' };
-  if (code === 1) return { condition: 'clear', description: '대체로 맑음' };
-  if (code === 2) return { condition: 'partly_cloudy', description: '구름 조금' };
-  if (code === 3) return { condition: 'cloudy', description: '흐림' };
-  if (code === 45 || code === 48) return { condition: 'fog', description: '안개' };
-  if (code >= 51 && code <= 55) return { condition: 'drizzle', description: '이슬비' };
-  if (code === 56 || code === 57) return { condition: 'drizzle', description: '어는 이슬비' };
-  if (code >= 61 && code <= 65) return { condition: 'rain', description: '비' };
-  if (code === 66 || code === 67) return { condition: 'rain', description: '어는 비' };
-  if (code >= 71 && code <= 75) return { condition: 'snow', description: '눈' };
-  if (code === 77) return { condition: 'snow', description: '싸락눈' };
-  if (code >= 80 && code <= 82) return { condition: 'rain', description: '소나기' };
-  if (code === 85 || code === 86) return { condition: 'snow', description: '소낙눈' };
-  if (code === 95) return { condition: 'thunder', description: '뇌우' };
-  if (code === 96 || code === 99) return { condition: 'thunder', description: '우박을 동반한 뇌우' };
-  return { condition: 'unknown', description: '알 수 없음' };
-}
 
 const WET: Condition[] = ['drizzle', 'rain', 'snow', 'thunder'];
 export const UMBRELLA_PROBABILITY = 50; // %
@@ -79,25 +56,6 @@ export function gradePm25(value: number | null): AirGrade | null {
   return 'very_bad';
 }
 
-const num = z.number().nullable();
-const forecastSchema = z.object({
-  current: z.object({
-    time: z.string(),
-    temperature_2m: num,
-    apparent_temperature: num.optional(),
-    precipitation: num,
-    weather_code: num,
-  }),
-  daily: z.object({
-    time: z.array(z.string()).min(1),
-    weather_code: z.array(num).min(1),
-    temperature_2m_max: z.array(num).min(1),
-    temperature_2m_min: z.array(num).min(1),
-    precipitation_probability_max: z.array(num).min(1),
-    precipitation_sum: z.array(num).min(1),
-  }),
-});
-
 const geocodeSchema = z.object({
   results: z
     .array(
@@ -138,7 +96,7 @@ export interface Weather {
     description: string;
   };
   today: DailyWeather;
-  // 내일 예보 (PRD B-1). 외부 응답에 이틀째가 없으면 null.
+  // 내일 예보 (PRD B-1). 기상청 응답에 내일이 없으면 null.
   tomorrow: DailyWeather | null;
   umbrella: { needed: boolean; reason: string | null };
 }
@@ -179,41 +137,6 @@ function parse<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
   return parsed.data;
 }
 
-const codeOf = (code: number | null) => (code === null ? describeWeatherCode(-1) : describeWeatherCode(code));
-
-export function toWeather(raw: unknown): Weather {
-  const data = parse(forecastSchema, raw);
-  const c = data.current;
-  const d = data.daily;
-  const current = { ...codeOf(c.weather_code) };
-  const day = (i: number): DailyWeather => ({
-    date: d.time[i],
-    temperature_max: d.temperature_2m_max[i] ?? null,
-    temperature_min: d.temperature_2m_min[i] ?? null,
-    precipitation_probability_max: d.precipitation_probability_max[i] ?? null,
-    precipitation_sum: d.precipitation_sum[i] ?? null,
-    weather_code: d.weather_code[i] ?? null,
-    ...codeOf(d.weather_code[i] ?? null),
-  });
-  return {
-    observed_at: c.time,
-    current: {
-      temperature: c.temperature_2m,
-      apparent_temperature: c.apparent_temperature ?? null,
-      precipitation: c.precipitation,
-      weather_code: c.weather_code,
-      ...current,
-    },
-    today: day(0),
-    tomorrow: d.time.length > 1 ? day(1) : null,
-    umbrella: needsUmbrella({
-      probabilityMax: d.precipitation_probability_max[0] ?? null,
-      precipitationSum: d.precipitation_sum[0] ?? null,
-      currentCondition: current.condition,
-    }),
-  };
-}
-
 export function toPlaces(raw: unknown): Place[] {
   const { results = [] } = parse(geocodeSchema, raw);
   return results.map((r) => {
@@ -232,37 +155,14 @@ export function toPlaces(raw: unknown): Place[] {
   });
 }
 
-export function createWeatherService(opts: { fetcher: Fetcher; now?: () => number }) {
+export function createWeatherService(opts: { fetcher: Fetcher }) {
   const limits = { fetcher: opts.fetcher, maxBytes: MAX_BYTES };
-  const cacheOpts = { ttlMs: CACHE_TTL_MS, errorTtlMs: ERROR_TTL_MS, maxEntries: 200, now: opts.now };
-  const forecastCache = new TtlCache<Weather>(cacheOpts);
-  // 좌표는 소수 셋째 자리(약 100m)까지만 키로 써요.
-  const keyOf = (loc: Location) => `${loc.latitude.toFixed(3)},${loc.longitude.toFixed(3)},${loc.timezone}`;
 
   return {
-    forecast(loc: Location): Promise<Weather> {
-      return forecastCache.getOrLoad(keyOf(loc), async () => {
-        const url = new URL(OPEN_METEO.forecast);
-        url.search = new URLSearchParams({
-          latitude: String(loc.latitude),
-          longitude: String(loc.longitude),
-          current: 'temperature_2m,apparent_temperature,precipitation,weather_code',
-          daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
-          timezone: loc.timezone,
-          forecast_days: '2', // 오늘 + 내일
-        }).toString();
-        return toWeather(await fetchJson(url.href, limits));
-      });
-    },
-
     async geocode(query: string): Promise<Place[]> {
       const url = new URL(OPEN_METEO.geocoding);
       url.search = new URLSearchParams({ name: query, count: '10', language: 'ko', format: 'json' }).toString();
       return toPlaces(await fetchJson(url.href, limits));
-    },
-
-    clearCache() {
-      forecastCache.clear();
     },
   };
 }

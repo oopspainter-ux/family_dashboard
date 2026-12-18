@@ -5,7 +5,17 @@ import { TtlCache } from '../src/lib/cache.js';
 import { ExternalError, fetchText } from '../src/services/http.js';
 import { createIcalService, expandIcs, maskIcalUrl, normalizeIcalUrl, zonedTimeToUtc } from '../src/services/ical.js';
 import { createNeisService, parseDish, toMealDay, toSchools } from '../src/services/neis.js';
-import { createWeatherService, gradePm10, gradePm25, needsUmbrella, toPlaces } from '../src/services/weather.js';
+import {
+  createKmaService,
+  dailyForecastBase,
+  type ForecastItem,
+  latestForecastBase,
+  observationBase,
+  parsePrecipitation,
+  summarizeDay,
+  toGrid,
+} from '../src/services/kma.js';
+import { gradePm10, gradePm25, needsUmbrella, toPlaces } from '../src/services/weather.js';
 import { fakeFetcher, fixture, hang, json, text } from './helpers/fakeFetch.js';
 import {
   createAirKoreaService,
@@ -161,74 +171,160 @@ describe('TtlCache', () => {
 });
 
 // ---------- 날씨 ----------
-describe('날씨 (Open-Meteo)', () => {
-  const seoul = { latitude: 37.5665, longitude: 126.978, timezone: 'Asia/Seoul' };
+describe('날씨 (기상청 단기예보, PRD Q-12)', () => {
+  const NCST = 'apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst';
+  const VILAGE = 'apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst';
+  const KEY = 'fake-airkorea-key';
+  const incheon = { latitude: 37.45646, longitude: 126.70515, timezone: 'Asia/Seoul' };
+  const at = (iso: string) => Date.parse(iso);
+  const NOW = at('2026-12-19T01:30:00+09:00'); // 가짜 응답(kma-*.json)을 받은 시각
+  const routes = () => ({
+    [NCST]: () => json(fixture('kma-ncst.json')),
+    [VILAGE]: () => json(fixture('kma-vilage.json')),
+  });
+  const vilage = () => JSON.parse(fixture('kma-vilage.json')) as { response: { body: { items: { item: ForecastItem[] } } } };
 
-  it('가짜 응답 → 날씨·우산 판단', async () => {
-    const fake = fakeFetcher({
-      'api.open-meteo.com/v1/forecast': () => json(fixture('open-meteo-forecast.json')),
-    });
-    const weather = await createWeatherService({ fetcher: fake.fetcher }).forecast(seoul);
+  it('격자 변환 (기상청 예제 좌표)', () => {
+    expect(toGrid(37.5665, 126.978)).toEqual({ nx: 60, ny: 127 }); // 서울
+    expect(toGrid(37.45646, 126.70515)).toEqual({ nx: 55, ny: 124 }); // 인천
+    expect(toGrid(33.4996, 126.5312)).toEqual({ nx: 53, ny: 38 }); // 제주
+  });
+
+  it('발표 시각: 실황은 정시+15분, 단기예보는 02·05·…·23시+15분, 최저·최고는 02시분', () => {
+    expect(observationBase(at('2026-12-19T01:14:00+09:00'))).toEqual({ base_date: '20261219', base_time: '0000' });
+    expect(observationBase(at('2026-12-19T01:15:00+09:00'))).toEqual({ base_date: '20261219', base_time: '0100' });
+    expect(observationBase(at('2026-12-19T00:05:00+09:00'))).toEqual({ base_date: '20261218', base_time: '2300' });
+    expect(latestForecastBase(at('2026-12-19T02:14:00+09:00'))).toEqual({ base_date: '20261218', base_time: '2300' });
+    expect(latestForecastBase(at('2026-12-19T02:15:00+09:00'))).toEqual({ base_date: '20261219', base_time: '0200' });
+    expect(latestForecastBase(at('2026-12-19T13:00:00+09:00'))).toEqual({ base_date: '20261219', base_time: '1100' });
+    expect(latestForecastBase(at('2026-12-19T23:59:00+09:00'))).toEqual({ base_date: '20261219', base_time: '2300' });
+    expect(dailyForecastBase(at('2026-12-19T01:00:00+09:00'))).toEqual({ base_date: '20261218', base_time: '2300' });
+    expect(dailyForecastBase(at('2026-12-19T15:00:00+09:00'))).toEqual({ base_date: '20261219', base_time: '0200' });
+  });
+
+  it('강수량 글자 → mm', () => {
+    expect(['강수없음', '1mm 미만', '1.0mm', '30.0~50.0mm', '50.0mm 이상'].map(parsePrecipitation)).toEqual([0, 0.5, 1, 30, 50]);
+  });
+
+  it('가짜 응답 → 지금·오늘·내일 날씨 (응답 모양은 그대로), 키는 쿼리로만', async () => {
+    const fake = fakeFetcher(routes());
+    const weather = await createKmaService({ fetcher: fake.fetcher, apiKey: KEY, now: () => NOW }).forecast(incheon);
     expect(weather).toEqual({
-      observed_at: '2026-12-18T08:00',
+      observed_at: '2026-12-19T01:00',
       current: {
-        temperature: 2.5,
-        apparent_temperature: -1.2,
+        temperature: -1.9,
+        apparent_temperature: null,
         precipitation: 0,
-        weather_code: 3,
+        weather_code: null,
         condition: 'cloudy',
         description: '흐림',
       },
       today: {
-        date: '2026-12-18',
-        temperature_max: 6.1,
-        temperature_min: -1.8,
-        precipitation_probability_max: 70,
-        precipitation_sum: 3.4,
-        weather_code: 61,
-        condition: 'rain',
-        description: '비',
+        date: '2026-12-19',
+        temperature_max: 2,
+        temperature_min: -4,
+        precipitation_probability_max: 30,
+        precipitation_sum: 0,
+        weather_code: null,
+        condition: 'cloudy',
+        description: '흐림',
       },
       tomorrow: {
-        date: '2026-12-19',
-        temperature_max: 4.2,
-        temperature_min: -4.3,
-        precipitation_probability_max: 10,
+        date: '2026-12-20',
+        temperature_max: 3,
+        temperature_min: -6,
+        precipitation_probability_max: 30,
         precipitation_sum: 0,
-        weather_code: 1,
-        condition: 'clear',
-        description: '대체로 맑음',
+        weather_code: null,
+        condition: 'cloudy',
+        description: '흐림',
       },
-      // 우산 판단은 오늘 기준이에요 (내일 비 소식은 영향 없음)
-      umbrella: { needed: true, reason: '강수 확률 70%' },
+      umbrella: { needed: false, reason: null },
     });
-    // 요청 주소: 가족 좌표·시간대, 오늘+내일
-    const url = fake.calls[0];
-    expect(url.searchParams.get('latitude')).toBe('37.5665');
-    expect(url.searchParams.get('timezone')).toBe('Asia/Seoul');
-    expect(url.searchParams.get('forecast_days')).toBe('2');
+    const ncst = fake.calls.find((u) => u.pathname.endsWith('getUltraSrtNcst'))!;
+    expect(Object.fromEntries(['base_date', 'base_time', 'nx', 'ny', 'dataType'].map((k) => [k, ncst.searchParams.get(k)]))).toEqual({
+      base_date: '20261219',
+      base_time: '0100',
+      nx: '55',
+      ny: '124',
+      dataType: 'JSON',
+    });
+    expect(ncst.searchParams.get('serviceKey')).toBe(KEY);
+    expect(JSON.stringify(weather)).not.toContain(KEY);
+    // 01:30에는 최신 발표분과 최저·최고 발표분이 둘 다 전날 23시라 한 번만 불러요
+    expect(fake.calls.filter((u) => u.pathname.endsWith('getVilageFcst')).map((u) => u.searchParams.get('base_time'))).toEqual(['2300']);
   });
 
-  it('응답에 하루치만 있으면 내일은 null', async () => {
-    const raw = JSON.parse(fixture('open-meteo-forecast.json')) as { daily: Record<string, unknown[]> };
-    for (const key of Object.keys(raw.daily)) raw.daily[key] = raw.daily[key].slice(0, 1);
-    const fake = fakeFetcher({ 'api.open-meteo.com/v1/forecast': () => json(raw) });
-    const weather = await createWeatherService({ fetcher: fake.fetcher }).forecast(seoul);
-    expect(weather.today.date).toBe('2026-12-18');
+  it('비 예보 → 하루 설명은 비, 우산 필요. 지금 비가 오면 현재도 비', async () => {
+    const raw = vilage();
+    for (const it of raw.response.body.items.item) {
+      if (it.fcstDate !== '20261219' || it.fcstTime < '1200' || it.fcstTime > '1500') continue;
+      if (it.category === 'PTY') it.fcstValue = '1';
+      if (it.category === 'POP') it.fcstValue = '70';
+      if (it.category === 'PCP') it.fcstValue = '1.0mm';
+    }
+    const ncst = JSON.parse(fixture('kma-ncst.json')) as { response: { body: { items: { item: { category: string; obsrValue: string }[] } } } };
+    ncst.response.body.items.item.find((i) => i.category === 'PTY')!.obsrValue = '3';
+    const fake = fakeFetcher({ [NCST]: () => json(ncst), [VILAGE]: () => json(raw) });
+    const weather = await createKmaService({ fetcher: fake.fetcher, apiKey: KEY, now: () => NOW }).forecast(incheon);
+    expect(weather.current).toMatchObject({ condition: 'snow', description: '눈' });
+    expect(weather.today).toMatchObject({ condition: 'rain', description: '비', precipitation_probability_max: 70, precipitation_sum: 4 });
+    expect(weather.umbrella).toEqual({ needed: true, reason: '지금 비나 눈이 와요' });
+    expect(weather.tomorrow?.description).toBe('흐림');
+  });
+
+  it('실황이 실패해도 예보 기온으로, 내일이 없으면 null', async () => {
+    const raw = vilage();
+    raw.response.body.items.item = raw.response.body.items.item.filter((i) => i.fcstDate === '20261219');
+    const fake = fakeFetcher({ [NCST]: () => json({ reason: 'down' }, 500), [VILAGE]: () => json(raw) });
+    const weather = await createKmaService({ fetcher: fake.fetcher, apiKey: KEY, now: () => NOW }).forecast(incheon);
+    expect(weather.current.temperature).toBe(-2); // 01시 예보 기온(TMP)
+    expect(weather.observed_at).toBe('2026-12-19T01:00');
     expect(weather.tomorrow).toBeNull();
   });
 
-  it('30분 캐시: 같은 지역은 다시 부르지 않아요', async () => {
-    let now = 0;
-    const fake = fakeFetcher({ 'api.open-meteo.com/v1/forecast': () => json(fixture('open-meteo-forecast.json')) });
-    const svc = createWeatherService({ fetcher: fake.fetcher, now: () => now });
-    await svc.forecast(seoul);
-    now = 29 * 60 * 1000;
-    await svc.forecast(seoul);
-    expect(fake.calls).toHaveLength(1);
-    now = 30 * 60 * 1000;
-    await svc.forecast(seoul);
-    expect(fake.calls).toHaveLength(2);
+  it('최저·최고는 02시 발표분의 TMN·TMX (늦은 발표분에는 지난 시각이 빠져요)', () => {
+    const mk = (date: string, time: string, category: string, v: string): ForecastItem => ({ fcstDate: date, fcstTime: time, category, fcstValue: v });
+    const latest = [mk('20261219', '1500', 'TMP', '5'), mk('20261219', '1500', 'SKY', '1'), mk('20261219', '1500', 'POP', '0')];
+    const daily = [mk('20261219', '0600', 'TMN', '-3'), mk('20261219', '1500', 'TMX', '6'), mk('20261219', '0600', 'TMP', '-3')];
+    expect(summarizeDay('20261219', latest, daily)).toMatchObject({ temperature_min: -3, temperature_max: 6, description: '맑음' });
+    // 02시분이 없으면 시간별 기온에서 최저·최고
+    expect(summarizeDay('20261219', latest, [])).toMatchObject({ temperature_min: 5, temperature_max: 5 });
+    expect(summarizeDay('20261221', latest, daily)).toBeNull();
+  });
+
+  it('30분 캐시, 키 없음·격자 밖·키 오류는 실패 (오류에 키·주소 없음)', async () => {
+    let now = NOW;
+    const fake = fakeFetcher(routes());
+    const svc = createKmaService({ fetcher: fake.fetcher, apiKey: KEY, now: () => now });
+    await svc.forecast(incheon);
+    const n = fake.calls.length;
+    now += 29 * 60 * 1000;
+    await svc.forecast(incheon);
+    expect(fake.calls).toHaveLength(n);
+    now += 60 * 1000;
+    await svc.forecast(incheon);
+    expect(fake.calls.length).toBeGreaterThan(n);
+
+    const none = fakeFetcher({});
+    await expect(createKmaService({ fetcher: none.fetcher }).forecast(incheon)).rejects.toMatchObject({ kind: 'not_configured' });
+    expect(none.calls).toHaveLength(0);
+
+    await expect(
+      createKmaService({ fetcher: fake.fetcher, apiKey: KEY, now: () => NOW }).forecast({ latitude: 35.68, longitude: 139.69, timezone: 'Asia/Tokyo' }),
+    ).rejects.toMatchObject({ kind: 'invalid' });
+
+    const keyError = fakeFetcher({
+      [NCST]: () => json(fixture('airkorea-key-error.json')),
+      [VILAGE]: () =>
+        json({ OpenAPI_ServiceResponse: { cmmMsgHeader: { errMsg: 'SERVICE_KEY_IS_NOT_REGISTERED_ERROR', returnReasonCode: '30' } } }, 403),
+    });
+    const err = await createKmaService({ fetcher: keyError.fetcher, apiKey: KEY, now: () => NOW })
+      .forecast(incheon)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExternalError);
+    expect(String((err as Error).message)).not.toContain(KEY);
+    expect(String((err as Error).message)).not.toContain('apis.data.go.kr');
   });
 
   it('우산 판단 기준', () => {
@@ -251,11 +347,6 @@ describe('날씨 (Open-Meteo)', () => {
       expect.objectContaining({ name: '강남', label: '전라북도 고창군 강남', admin2: '고창군' }),
     ]);
     expect(toPlaces({ generationtime_ms: 0.1 })).toEqual([]);
-  });
-
-  it('모양이 다른 응답은 오류', async () => {
-    const fake = fakeFetcher({ 'api.open-meteo.com/v1/forecast': () => json({ hello: 'world' }) });
-    await expect(createWeatherService({ fetcher: fake.fetcher }).forecast(seoul)).rejects.toMatchObject({ kind: 'invalid' });
   });
 });
 

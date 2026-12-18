@@ -36,7 +36,7 @@
 
 ## 4. 보안 규칙 (타협하지 않는다)
 
-- 비밀 값(Supabase secret 키, DB 비밀번호, NEIS 키, 에어코리아 키, Render·Supabase 토큰)은 **`.env`와 배포 환경 변수에만** 둬요.
+- 비밀 값(Supabase secret 키, DB 비밀번호, NEIS 키, 공공데이터포털 키(에어코리아·기상청), Render·Supabase 토큰)은 **`.env`와 배포 환경 변수에만** 둬요.
   - 코드, 문서, 커밋, 로그, 채팅에 적지 않아요.
   - 프론트엔드에는 **공개(publishable) 키만** 둬요.
 - secret 키는 백엔드 `services/admin` 모듈(탈퇴·가족 삭제)에서만 써요.

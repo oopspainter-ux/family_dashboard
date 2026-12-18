@@ -5,6 +5,9 @@ import { loadConfig } from '../src/config.js';
 import { createUserClient } from '../src/lib/supabase.js';
 import { MAX_FEEDS_PER_HOUSEHOLD } from '../src/routes/calendarFeeds.js';
 import { createExternalServices } from '../src/services/index.js';
+
+// 기상청 가짜 응답(kma-*.json)은 2026-12-19 01시 무렵 것이라 시계를 그때로 맞춰요. (now는 캐시·발표 시각에만 써요)
+const KMA_NOW = () => Date.parse('2026-12-19T01:30:00+09:00');
 import { fakeFetcher, fixture, hang, json, text } from './helpers/fakeFetch.js';
 import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from './helpers/supabase.js';
 
@@ -12,9 +15,9 @@ import { cleanupUsers, closeTestDb, createTestUser, type TestUser, testDb } from
 // 가족 A(adminA) / 가족 B(adminB): B는 A의 캘린더를 보거나 지울 수 없어야 해요.
 
 const fake = fakeFetcher();
-const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key' });
+const services = createExternalServices({ fetcher: fake.fetcher, neisApiKey: 'fake-neis-key', airKoreaApiKey: 'fake-airkorea-key', now: KMA_NOW });
 const app = createApp(loadConfig(), services);
-const noKeyApp = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher }));
+const noKeyApp = createApp(loadConfig(), createExternalServices({ fetcher: fake.fetcher, now: KMA_NOW }));
 
 const created: TestUser[] = [];
 let adminA: TestUser;
@@ -30,7 +33,8 @@ const URL_1 = 'https://calendar.google.com/calendar/ical/mom.test%40gmail.com/pr
 const URL_2 = 'https://calendar.google.com/calendar/ical/dad.test%40gmail.com/private-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/basic.ics';
 
 const setDefaultRoutes = () => {
-  fake.set('api.open-meteo.com/v1/forecast', () => json(fixture('open-meteo-forecast.json')));
+  fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst', () => json(fixture('kma-ncst.json')));
+  fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst', () => json(fixture('kma-vilage.json')));
   fake.set('apis.data.go.kr/B552584/MsrstnInfoInqireSvc/getMsrstnList', () => json(fixture('airkorea-stations.json')));
   fake.set('apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty', () => json(fixture('airkorea-measure.json')));
   fake.set('geocoding-api.open-meteo.com/v1/search', () => json(fixture('open-meteo-geocode.json')));
@@ -53,7 +57,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  services.weather.clearCache();
+  services.kma.clearCache();
   services.air.clearCache();
   services.ical.clearCache();
   services.neis.clearCache();
@@ -96,9 +100,18 @@ describe('GET /weather', () => {
     expect(res.status).toBe(200);
     expect(res.body.region_name).toBe('서울특별시');
     expect(res.body.errors).toEqual([]);
-    expect(res.body.weather).toMatchObject({ current: { temperature: 2.5, description: '흐림' }, umbrella: { needed: true } });
+    expect(res.body.weather).toMatchObject({
+      current: { temperature: -1.9, description: '흐림' },
+      today: { date: '2026-12-19', temperature_min: -4, temperature_max: 2 },
+      tomorrow: { date: '2026-12-20' },
+      umbrella: { needed: false },
+    });
     expect(res.body.air_quality).toMatchObject({ pm10_grade: 'moderate', pm2_5_grade: 'bad', station_name: '중구' });
-    // 에어코리아 키는 쿼리로만 보내고 응답에는 넣지 않아요
+    // 기상청: 서울 좌표 → 격자 60,127
+    const kma = fake.calls.filter((u) => u.pathname.includes('VilageFcstInfoService'));
+    expect(kma.length).toBeGreaterThan(0);
+    expect(kma.every((u) => u.searchParams.get('nx') === '60' && u.searchParams.get('ny') === '127')).toBe(true);
+    // 공공데이터포털 키는 쿼리로만 보내고 응답에는 넣지 않아요
     expect(JSON.stringify(res.body)).not.toContain('fake-airkorea-key');
   });
 
@@ -112,7 +125,7 @@ describe('GET /weather', () => {
   });
 
   it('날씨가 시간 초과면 날씨만 오류, 서버는 정상', async () => {
-    fake.set('api.open-meteo.com/v1/forecast', hang);
+    fake.set('apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst', hang);
     const res = await request(app).get(api('/weather')).set(auth(adminA));
     expect(res.status).toBe(200);
     expect(res.body.weather).toBeNull();
