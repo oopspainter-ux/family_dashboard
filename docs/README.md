@@ -65,7 +65,7 @@
 | WU-15 | 로컬 통합 점검, 보안 자동 점검 스크립트, 보안 검토 | ✅ | `wu-15-security-check` (PR #20) | [WU-15](handoff/WU-15.md) |
 | WU-16 | Supabase 운영 이식 | ✅ | `wu-16-supabase-prod` (PR #21) | [WU-16](handoff/WU-16.md) |
 | WU-17 | Render 배포 (백엔드·프론트) | ✅ | `wu-17-render-deploy` (PR #22) | [WU-17](handoff/WU-17.md) |
-| WU-18 | 운영 전 최종 점검 | 🟦 (점검 끝, 사용자 확인 대기) | `wu-18-final-check` | [WU-18](handoff/WU-18.md) |
+| WU-18 | 운영 전 최종 점검 | 🟦 (점검 끝, 사용자 확인 대기) | `wu-18-final-check` (PR #23) | [WU-18](handoff/WU-18.md) |
 
 ---
 
