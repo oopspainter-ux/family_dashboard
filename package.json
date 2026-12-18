@@ -1,16 +1,23 @@
 {
-  "name": "261218",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "family-dashboard",
+  "version": "0.0.0",
+  "description": "가족 대시보드 MVP (front · back · DB)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "db:start": "supabase start --workdir DB",
+    "db:stop": "supabase stop --workdir DB",
+    "db:reset": "supabase db reset --workdir DB",
+    "db:test": "supabase test db --workdir DB",
+    "db:status": "supabase status --workdir DB",
+    "dev:back": "npm run dev --prefix back",
+    "dev:front": "npm run dev --prefix front",
+    "test:back": "npm test --prefix back",
+    "install:all": "npm install && npm install --prefix back && npm install --prefix front"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "devDependencies": {
     "supabase": "^3.7.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
   }
 }

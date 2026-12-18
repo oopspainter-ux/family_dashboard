@@ -3,18 +3,26 @@ node_modules/
 
 # 빌드 결과물
 dist/
+dist-ssr/
 build/
 .cache/
+*.tsbuildinfo
 
-# 환경 변수와 비밀 정보
+# 환경 변수와 비밀 정보 (모든 폴더의 .env, .env.local 등. 예시 파일만 허용)
 .env
 .env.*
 !.env.example
+*.local
 *.pem
 
-# Supabase 로컬 임시 파일
+# Supabase 로컬 임시 파일 (--workdir DB 사용)
+DB/supabase/.temp/
+DB/supabase/.branches/
 supabase/.temp/
 supabase/.branches/
+
+# 테스트 결과
+coverage/
 
 # Claude Code 개인 설정
 .claude/settings.local.json
