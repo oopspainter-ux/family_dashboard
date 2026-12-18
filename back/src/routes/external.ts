@@ -14,7 +14,15 @@ import { ExternalError } from '../services/http.js';
 //   GET /geocode?q=   지역 검색 (Open-Meteo)
 //   GET /schools?q=   학교 검색 (NEIS)
 
-export type PartError = { part: string; code: string; message: string };
+export type PartError = {
+  part: string;
+  code: string;
+  message: string;
+  /** 대시보드: 어떤 아이의 급식(school_meal)·어떤 캘린더(calendar)가 실패했는지 */
+  member_id?: string | null;
+  feed_id?: string | null;
+  label?: string | null;
+};
 
 const PART_MESSAGE: Record<string, string> = {
   weather: '날씨를 불러오지 못했어요.',
@@ -28,6 +36,29 @@ export function logExternal(part: string, err: unknown) {
     kind: err instanceof ExternalError ? err.kind : 'unknown',
     status: err instanceof ExternalError ? err.status : undefined,
   });
+}
+
+export type Region = { region_name: string | null; latitude: number | null; longitude: number | null; timezone: string };
+
+/**
+ * 가족 지역의 날씨·대기질. 던지지 않아요: 실패한 칸만 null + errors.
+ * /weather와 /dashboard가 함께 써요.
+ */
+export async function loadWeather(services: ExternalServices, region: Region) {
+  const errors: PartError[] = [];
+  if (region.latitude === null || region.longitude === null) {
+    errors.push({ part: 'region', code: 'REGION_NOT_SET', message: '가족 설정에서 지역을 먼저 정해 주세요.' });
+    return { weather: null, air_quality: null, errors };
+  }
+  const loc = { latitude: region.latitude, longitude: region.longitude, timezone: region.timezone };
+  const [weather, air] = await Promise.allSettled([services.weather.forecast(loc), services.weather.airQuality(loc)]);
+  const pick = <T>(part: string, r: PromiseSettledResult<T>): T | null => {
+    if (r.status === 'fulfilled') return r.value;
+    logExternal(part, r.reason);
+    errors.push({ part, code: 'EXTERNAL_UNAVAILABLE', message: PART_MESSAGE[part] });
+    return null;
+  };
+  return { weather: pick('weather', weather), air_quality: pick('air_quality', air), errors };
 }
 
 /** 바로 응답하는 외부 검색(지역·학교)의 실패 → 503 */
@@ -52,32 +83,8 @@ export function externalRouter(services: ExternalServices) {
     if (error) throw mapDbError(error);
     if (!data) throw notFound('가족을 찾을 수 없어요.');
 
-    const region = data as { region_name: string | null; latitude: number | null; longitude: number | null; timezone: string };
-    if (region.latitude === null || region.longitude === null) {
-      res.json({
-        region_name: region.region_name,
-        weather: null,
-        air_quality: null,
-        errors: [{ part: 'region', code: 'REGION_NOT_SET', message: '가족 설정에서 지역을 먼저 정해 주세요.' }],
-      });
-      return;
-    }
-
-    const loc = { latitude: region.latitude, longitude: region.longitude, timezone: region.timezone };
-    const [weather, air] = await Promise.allSettled([services.weather.forecast(loc), services.weather.airQuality(loc)]);
-    const errors: PartError[] = [];
-    const pick = <T>(part: string, r: PromiseSettledResult<T>): T | null => {
-      if (r.status === 'fulfilled') return r.value;
-      logExternal(part, r.reason);
-      errors.push({ part, code: 'EXTERNAL_UNAVAILABLE', message: PART_MESSAGE[part] });
-      return null;
-    };
-    res.json({
-      region_name: region.region_name,
-      weather: pick('weather', weather),
-      air_quality: pick('air_quality', air),
-      errors,
-    });
+    const region = data as Region;
+    res.json({ region_name: region.region_name, ...(await loadWeather(services, region)) });
   });
 
   router.get('/geocode', validate({ query: geocodeQuery }), async (req, res) => {
