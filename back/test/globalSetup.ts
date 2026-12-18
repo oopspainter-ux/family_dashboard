@@ -4,7 +4,7 @@ import type { TestProject } from 'vitest/node';
 
 // 로컬 Supabase 주소·공개 키·DB 주소를 `supabase status`에서 읽어 테스트에 넘겨요.
 // back/.env 에 값이 없어도 테스트가 돌게 하려는 것이고, 값은 출력하지 않아요.
-// secret 키는 읽지 않아요 (테스트 도우미도 공개 키 + 로컬 DB 접속만 써요).
+// secret 키는 테스트할 앱(services/admin: 탈퇴·가족 삭제)에만 넘겨요. 테스트 도우미는 공개 키 + 로컬 DB 접속만 써요.
 export default function setup(project: TestProject) {
   const root = path.resolve(import.meta.dirname, '..', '..');
   let output: string;
@@ -26,15 +26,16 @@ export default function setup(project: TestProject) {
   const apiUrl = values.get('API_URL');
   const publishableKey = values.get('PUBLISHABLE_KEY');
   const dbUrl = values.get('DB_URL');
-  if (!apiUrl || !publishableKey || !dbUrl) {
-    throw new Error('`supabase status`에서 API_URL·PUBLISHABLE_KEY·DB_URL을 읽지 못했어요.');
+  const secretKey = values.get('SECRET_KEY');
+  if (!apiUrl || !publishableKey || !dbUrl || !secretKey) {
+    throw new Error('`supabase status`에서 API_URL·PUBLISHABLE_KEY·DB_URL·SECRET_KEY를 읽지 못했어요.');
   }
 
-  project.provide('supabaseEnv', { apiUrl, publishableKey, dbUrl });
+  project.provide('supabaseEnv', { apiUrl, publishableKey, dbUrl, secretKey });
 }
 
 declare module 'vitest' {
   export interface ProvidedContext {
-    supabaseEnv: { apiUrl: string; publishableKey: string; dbUrl: string };
+    supabaseEnv: { apiUrl: string; publishableKey: string; dbUrl: string; secretKey: string };
   }
 }

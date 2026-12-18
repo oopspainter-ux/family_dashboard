@@ -51,10 +51,27 @@ export async function expireInvites(householdId: string) {
 }
 
 // 테스트가 만든 사용자와 그 사용자들의 가족을 지워요.
+// 남은 사진 파일 정보(storage.objects)도 지워요. 로컬 DB라서 storage.protect_delete를 이 트랜잭션에서만 풀어요.
 export async function cleanupUsers(users: TestUser[]) {
   if (users.length === 0) return;
   const ids = users.map((u) => u.id);
   const db = testDb();
+  const client = await db.connect();
+  try {
+    await client.query('begin');
+    await client.query(`select set_config('storage.allow_delete_query', 'true', true)`);
+    await client.query(
+      `delete from storage.objects where bucket_id = 'family-photos' and split_part(name, '/', 1) in (
+         select household_id::text from public.household_members where user_id = any($1::uuid[]))`,
+      [ids],
+    );
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback');
+    throw err;
+  } finally {
+    client.release();
+  }
   await db.query(
     `delete from public.households where id in (
        select household_id from public.household_members where user_id = any($1::uuid[]))`,
@@ -66,4 +83,24 @@ export async function cleanupUsers(users: TestUser[]) {
 export async function closeTestDb() {
   await pool?.end();
   pool = undefined;
+}
+
+// 서명된 업로드 주소로 파일을 올려요 (프론트가 하는 것과 같은 방식, 공개 키만 사용).
+export async function uploadToSignedUrl(path: string, token: string, body: Uint8Array, contentType: string) {
+  const url = process.env.SUPABASE_URL!;
+  assertLocal(url);
+  const client = createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return client.storage.from('family-photos').uploadToSignedUrl(path, token, body, { contentType });
+}
+
+// 사용자 토큰으로 Supabase API를 직접 부르는 클라이언트 (백엔드를 거치지 않는 공격 흉내)
+export function directClient(user: TestUser) {
+  const url = process.env.SUPABASE_URL!;
+  assertLocal(url);
+  return createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${user.token}` } },
+  });
 }

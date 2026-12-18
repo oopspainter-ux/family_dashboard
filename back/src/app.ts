@@ -4,13 +4,16 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { corsPolicy, jsonBody, securityHeaders } from './middleware/security.js';
 import { apiV1Router } from './routes/index.js';
+import { type AdminService, createAdminService } from './services/admin.js';
 import { createExternalServices, type ExternalServices } from './services/index.js';
 
 // 앱 생성만 담당해요. 서버 실행(listen)은 index.ts에서 해요 (테스트에서 앱만 불러 쓰기 위해).
 // 외부 연동 서비스는 테스트에서 가짜 응답을 쓰도록 바꿔 넣을 수 있어요.
+// admin(탈퇴·가족 삭제)은 secret 키를 services/admin 안에서만 읽어요.
 export function createApp(
   config: AppConfig = loadConfig(),
   services: ExternalServices = createExternalServices({ neisApiKey: config.neisApiKey }),
+  admin: AdminService = createAdminService(config.supabaseUrl),
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -26,7 +29,7 @@ export function createApp(
     res.json({ ok: true });
   });
 
-  app.use('/api/v1', apiV1Router(config, services));
+  app.use('/api/v1', apiV1Router(config, services, admin));
 
   app.use(notFoundHandler);
   app.use(errorHandler(config));
