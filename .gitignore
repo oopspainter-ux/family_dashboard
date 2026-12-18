@@ -1,0 +1,30 @@
+# 의존성
+node_modules/
+
+# 빌드 결과물
+dist/
+build/
+.cache/
+
+# 환경 변수와 비밀 정보
+.env
+.env.*
+!.env.example
+*.pem
+
+# Supabase 로컬 임시 파일
+supabase/.temp/
+supabase/.branches/
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# 로그
+*.log
+npm-debug.log*
+
+# OS·에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
