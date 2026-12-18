@@ -39,7 +39,11 @@ export function createSupabaseMock() {
     return 'ok' as const
   })
 
-  return { auth, channel, removeChannel, __setSession: setSession, __channels: channels }
+  // 가짜 Storage: 서명된 주소로 올리기만 흉내 내요 (WU-14 사진 화면).
+  const uploadToSignedUrl = vi.fn(async (path: string) => ({ data: { path, fullPath: `family-photos/${path}` }, error: null as Error | null }))
+  const storage = { from: vi.fn(() => ({ uploadToSignedUrl })) }
+
+  return { auth, channel, removeChannel, storage, __setSession: setSession, __channels: channels, __uploadToSignedUrl: uploadToSignedUrl }
 }
 
 type BroadcastHandler = (message: { event: string; payload: unknown }) => void

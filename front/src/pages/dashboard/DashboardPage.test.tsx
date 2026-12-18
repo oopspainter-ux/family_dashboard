@@ -558,3 +558,156 @@ describe('실시간 반영 (WU-13)', () => {
     expect(dashboardCalls()).toHaveLength(1)
   })
 })
+
+describe('슬라이드쇼 (WU-14)', () => {
+  const TIMERS = { toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] as const }
+  const flush = (ms = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+    })
+  const photo = (id: string) => ({
+    id,
+    storage_path: `h-1/${id}.jpg`,
+    uploaded_by: 'm-mom',
+    width: 1920,
+    height: 1440,
+    size_bytes: 1000,
+    created_at: '2026-12-18T00:00:00Z',
+    url: `http://supabase.test/storage/v1/object/sign/family-photos/h-1/${id}.jpg?token=t`,
+  })
+  let photoList: ReturnType<typeof photo>[]
+  let household: Record<string, unknown>
+  const photoCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/v1/photos'))
+  const householdCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/v1/household'))
+  const slideshow = () => screen.queryByRole('dialog', { name: /슬라이드쇼/ })
+
+  beforeEach(() => {
+    mock.__channels.length = 0
+    photoList = [photo('p1'), photo('p2')]
+    household = { id: 'h-1', slideshow_idle_minutes: 1, slideshow_night_start: '22:00:00', slideshow_night_end: '07:00:00' }
+    fetchMock.mockImplementation(async (url: string) => {
+      const u = new URL(url)
+      if (u.pathname === '/api/v1/photos') return jsonResponse(200, { photos: photoList, expires_in: 3600 })
+      if (u.pathname === '/api/v1/household') return jsonResponse(200, { household })
+      return jsonResponse(200, sample(u.searchParams.get('date') ?? '2026-12-18'))
+    })
+  })
+
+  it('대기 시간(1분)이 지나면 전체 화면 사진으로 바뀌고, 누르면 돌아와요. 그 터치는 아래 버튼을 누르지 않아요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T03:00:00Z')) // 서울 12:00 (낮)
+    renderAt('/?date=2026-12-18')
+    await flush()
+    expect(slideshow()).toBeNull()
+
+    await flush(59_000)
+    expect(slideshow()).toBeNull()
+    await flush(2_000)
+    const show = slideshow() as HTMLElement
+    expect(show).toBeTruthy()
+    expect(within(show).getByRole('img', { name: '가족사진' }).getAttribute('src')).toBe(photoList[0].url)
+
+    // 10초마다 다음 사진
+    await flush(10_000)
+    expect(within(slideshow() as HTMLElement).getByRole('img').getAttribute('src')).toBe(photoList[1].url)
+
+    const writesBefore = fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET').length
+    await act(async () => {
+      ;(slideshow() as HTMLElement).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      ;(slideshow() as HTMLElement).click()
+    })
+    expect(slideshow()).toBeNull()
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET')).toHaveLength(writesBefore)
+
+    // 다시 1분 동안 아무것도 안 하면 또 켜져요
+    await flush(61_000)
+    expect(slideshow()).toBeTruthy()
+  })
+
+  it('대시보드를 쓰는 동안(터치가 있으면) 켜지지 않아요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T03:00:00Z'))
+    renderAt('/?date=2026-12-18')
+    await flush()
+    await flush(50_000)
+    await act(async () => {
+      window.dispatchEvent(new Event('pointerdown'))
+    })
+    await flush(50_000)
+    expect(slideshow()).toBeNull()
+    await flush(11_000)
+    expect(slideshow()).toBeTruthy()
+  })
+
+  it('사진이 0장이면 켜지지 않고 대시보드를 그대로 둬요 (CL E-43)', async () => {
+    photoList = []
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T14:00:00Z')) // 서울 23:00 (야간)
+    renderAt('/?date=2026-12-18')
+    await flush()
+    await flush(10 * 60_000)
+    expect(slideshow()).toBeNull()
+    expect(screen.getByRole('main', { name: '가족 대시보드' })).toBeTruthy()
+  })
+
+  it('야간 시간대가 시작되면 바로 켜지고, 그 밤에 터치하면 대기 시간을 따라요', async () => {
+    household.slideshow_idle_minutes = 30
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T12:59:00Z')) // 서울 21:59
+    renderAt('/?date=2026-12-18')
+    await flush()
+    expect(slideshow()).toBeNull()
+    await flush(61_000) // 22:00
+    expect(slideshow()).toBeTruthy()
+    await act(async () => (slideshow() as HTMLElement).click())
+    expect(slideshow()).toBeNull()
+    await flush(29 * 60_000)
+    expect(slideshow()).toBeNull()
+    await flush(61_000)
+    expect(slideshow()).toBeTruthy()
+  })
+
+  it('보기 주소는 만료 전(45분)에 새로 받고, 사진·가족 설정 알림이 오면 그것만 다시 받아요', async () => {
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T03:00:00Z'))
+    renderAt('/?date=2026-12-18')
+    await flush()
+    expect(photoCalls()).toHaveLength(1)
+    expect(householdCalls()).toHaveLength(1)
+    await flush(45 * 60_000)
+    expect(photoCalls()).toHaveLength(2)
+
+    const ch = mock.__channels.filter((c) => !c.removed)[0]
+    await act(async () => ch.setStatus('SUBSCRIBED'))
+    ch.emit('change', { table: 'memos', op: 'insert' })
+    await flush(CHANGE_DELAY_MS)
+    expect(photoCalls()).toHaveLength(2)
+    expect(householdCalls()).toHaveLength(1)
+
+    ch.emit('change', { table: 'photos', op: 'insert' })
+    await flush(CHANGE_DELAY_MS)
+    expect(photoCalls()).toHaveLength(3)
+    expect(householdCalls()).toHaveLength(1)
+
+    ch.emit('change', { table: 'households', op: 'update' })
+    await flush(CHANGE_DELAY_MS)
+    expect(householdCalls()).toHaveLength(2)
+  })
+
+  it('가족 설정에서 대기 시간을 바꾸면 새 값을 써요', async () => {
+    household.slideshow_idle_minutes = 10
+    vi.useFakeTimers({ toFake: [...TIMERS.toFake] })
+    vi.setSystemTime(new Date('2026-12-18T03:00:00Z'))
+    renderAt('/?date=2026-12-18')
+    await flush()
+    await flush(2 * 60_000)
+    expect(slideshow()).toBeNull()
+
+    household.slideshow_idle_minutes = 1
+    const ch = mock.__channels.filter((c) => !c.removed)[0]
+    await act(async () => ch.setStatus('SUBSCRIBED'))
+    ch.emit('change', { table: 'households', op: 'update' })
+    await flush(CHANGE_DELAY_MS + 1000)
+    expect(slideshow()).toBeTruthy()
+  })
+})
