@@ -56,7 +56,7 @@
 | WU-06 | 외부 연동 (날씨·NEIS·iCal) | ✅ | `wu-06-external` (PR #8) | [WU-06](handoff/WU-06.md) |
 | WU-07 | 대시보드 집계 API | ✅ | `wu-07-dashboard` (PR #10) | [WU-07](handoff/WU-07.md) |
 | WU-08 | 사진 API + 탈퇴·가족 삭제 | ✅ | `wu-08-photos-admin` (PR #12) | [WU-08](handoff/WU-08.md) |
-| WU-09 | 프론트 기반 (로그인·가입·온보딩) | ✅ | `wu-09-front-core` | [WU-09](handoff/WU-09.md) |
+| WU-09 | 프론트 기반 (로그인·가입·온보딩) | ✅ | `wu-09-front-core` (PR #13) | [WU-09](handoff/WU-09.md) |
 | WU-10 | 대시보드 화면 | ⬜ | | |
 | WU-11 | 관리 화면 1 (일정·아이·할 일·식단) | ⬜ | | |
 | WU-12 | 관리 화면 2 (목록·메모·기념일·가족 설정·캘린더·탈퇴·삭제) | ⬜ | | |
