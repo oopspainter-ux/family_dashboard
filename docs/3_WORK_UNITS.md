@@ -1,6 +1,6 @@
 # 3. 단위 작업 명세서: 가족 대시보드 MVP
 
-> 상태: **초안 v0.3** (2026-12-18). 기준 문서는 `1_PRD.md`(무엇을)와 `2_TECH_SPEC.md`(어떻게)예요.
+> 상태: **초안 v0.4** (2026-12-18). 기준 문서는 `1_PRD.md`(무엇을)와 `2_TECH_SPEC.md`(어떻게)예요.
 
 ---
 
@@ -94,7 +94,7 @@ MVP 전체를 **순서가 있는 작은 작업 모듈(WU, Work Unit)**로 나눠
 - NEIS API 키 발급 (WU-06 전까지만 있으면 돼요)
 
 **할 일**
-- `DB/`: `npx supabase init --workdir DB`, `config.toml`에 Auth 설정 반영 (이메일 확인 끔, 최소 8자, 대·소문자 + 숫자)
+- `DB/`: `npx supabase init --workdir DB`, `config.jsonc`(CLI 3.x 형식)에 Auth 설정 반영 (이메일 확인 끔, 최소 8자, 대·소문자 + 숫자)
 - `back/`: Express + TypeScript 뼈대, `GET /health`, `vitest` 설정, `.env.example`
 - `front/`: Vite + React + TypeScript 뼈대, 빈 라우트(`/login`, `/`), `.env.example`
 - 루트 `package.json` 스크립트: `db:start`, `db:stop`, `db:reset`, `db:test`, `dev:back`, `dev:front`, `test:back`
@@ -513,3 +513,4 @@ MVP 전체를 **순서가 있는 작은 작업 모듈(WU, Work Unit)**로 나눠
 | 2026-12-18 | v0.1 | 초안 작성 |
 | 2026-12-18 | v0.2 | W-1~W-4 확정 (모듈별 브랜치+PR, 계층별 순서, 인계 메모 매번, 프론트 핵심 테스트) |
 | 2026-12-18 | v0.3 | WU-08에 탈퇴·가족 삭제 API, WU-12에 탈퇴·삭제 화면, WU-15에 보안 자동 점검 스크립트 추가 |
+| 2026-12-18 | v0.4 | WU-00: Supabase 설정 파일 표기를 `config.jsonc`로 수정 (CLI 3.x) |

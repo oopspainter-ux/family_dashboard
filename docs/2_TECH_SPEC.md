@@ -1,6 +1,6 @@
 # 2. 기술 명세서: 가족 대시보드 MVP
 
-> 상태: **초안 v0.6** (2026-12-18). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
+> 상태: **초안 v0.7** (2026-12-18). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
 
 ---
 
@@ -74,7 +74,7 @@ family_dashboard/
 │  └─ package.json
 └─ DB/                     # Supabase 프로젝트 (CLI의 --workdir DB)
    └─ supabase/
-      ├─ config.toml       # 로컬 Auth·Storage 설정
+      ├─ config.jsonc      # 로컬 Auth·Storage 설정 (CLI 3.x 형식)
       ├─ migrations/       # 스키마·RLS·함수·Storage 정책·Realtime 설정 SQL (시간순)
       ├─ tests/            # RLS 격리 테스트 (pgTAP)
       └─ seed.sql          # 로컬 개발용 샘플 데이터
@@ -131,7 +131,7 @@ family_dashboard/
 4. 백엔드 인증 미들웨어가 Supabase로 토큰을 검증하고(`auth.getClaims`), 실패하면 401을 돌려줘요.
 5. 백엔드는 **그 사용자 토큰을 넣은 Supabase 클라이언트**를 요청마다 만들어 DB와 Storage에 접근해요. 그래서 RLS가 사용자 기준으로 적용돼요.
 
-### 5.2 Auth 설정 (config.toml, 운영에도 같은 값 적용)
+### 5.2 Auth 설정 (config.jsonc, 운영에도 같은 값 적용)
 | 설정 | MVP 값 | 운영 전 |
 |---|---|---|
 | 이메일 확인 (`enable_confirmations`) | **끔** | 켜기 + 커스텀 SMTP |
@@ -377,3 +377,4 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | 2026-12-18 | v0.4 | T-6 확정 (최소 비밀번호 8자) |
 | 2026-12-18 | v0.5 | 최종 체크리스트 작성 중 찾은 보안 설계 보강: 권한 올리기 방지, 초대 코드 길이, iCal 리다이렉트 차단, 로그인 안내·복귀 경로 제한, 404, 정적 사이트 보안 헤더 |
 | 2026-12-18 | v0.6 | 계정 탈퇴·가족 삭제 추가(§6.5), secret 키를 이 처리 전용으로 사용 |
+| 2026-12-18 | v0.7 | Supabase CLI 3.x가 만드는 설정 파일 이름에 맞춰 `config.toml` → `config.jsonc` 표기 수정 (WU-00) |
