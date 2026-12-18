@@ -1,6 +1,6 @@
 # 2. 기술 명세서: 가족 대시보드 MVP
 
-> 상태: **초안 v0.13** (2026-12-18). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
+> 상태: **초안 v0.14** (2026-12-18). 요구사항은 `1_PRD.md`를 따라요. `❓`가 붙은 항목은 아직 결정되지 않았어요.
 
 ---
 
@@ -318,7 +318,9 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 ### 10.1 도구 사용 원칙
 - **MCP를 먼저 쓰고**, MCP로 할 수 없는 작업만 CLI를 써요.
   - Supabase MCP: 프로젝트 조회·생성, 마이그레이션 적용(`apply_migration`)·목록 확인, 보안 점검(`get_advisors`), API 주소와 공개 키 확인, 로그 확인
-  - Render MCP: Static Site·Web Service 생성, 환경 변수 설정, 배포 상태와 로그 확인
+  - Render MCP: 루트 `render.yaml`(Blueprint)로 Static Site·Web Service 생성·변경(`create_blueprint`·`plan_blueprint`·`approve_blueprint`), 환경 변수 이름 확인, 배포 상태와 로그 확인
+    - MCP의 `create_static_site`로는 보안 헤더·rewrite를 넣을 수 없어서 Blueprint를 써요 (WU-17, 사용자 결정). 서비스 설정은 `render.yaml`에서만 고치고, 고친 뒤 push → `plan_blueprint` → 승인해요(자동 동기화 꺼 둠).
+    - 비밀 값(`SUPABASE_SECRET_KEY`, `NEIS_API_KEY`)은 `sync: false`로 두고 사용자가 Render 대시보드에서 직접 넣어요.
   - CLI가 필요한 예: Auth·Storage 설정 반영(`supabase config push`), 로컬 Supabase 실행·초기화, 프로젝트 연결(`supabase link`)
   - 운영 Auth 반영은 로컬 `DB/supabase/config.jsonc` 전체가 아니라 **§5.2 값만 담은 `DB/prod-auth/supabase/config.jsonc`**로 해요 (`npx supabase config push --workdir DB/prod-auth --remote=<프로젝트 ref>`). 로컬 파일에는 이메일 발송 간격 1초, MFA 끔 같은 개발용 값이 있어서예요. 선언하지 않은 값은 운영 기본값 그대로 남아요.
 - CLI를 쓸 때는 이유를 작업 기록에 남겨요.
@@ -327,8 +329,10 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | 대상 | 서비스 | 설정 |
 |---|---|---|
 | DB·Auth·Storage·Realtime | Supabase Cloud 새 프로젝트 `family_dashboard`, 서울 `ap-northeast-2` | 무료 요금제 |
-| 백엔드 | Render Web Service (무료, 싱가포르 리전) | Root `back`, Build `npm ci && npm run build`, Start `npm start`, Health `/health` |
+| 백엔드 | Render Web Service (무료, 싱가포르 리전) | Root `back`, Build `npm ci --include=dev && npm run build`(`NODE_ENV=production`이 빌드에도 적용돼서 TypeScript를 함께 설치), Start `npm start`, Health `/health` |
 | 프론트엔드 | Render Static Site (무료) | Root `front`, Build `npm ci && npm run build`, Publish `dist`, Rewrite `/* → /index.html` |
+
+- 운영 주소: 프론트 `https://family-dashboard-nz2i.onrender.com`, 백엔드 `https://family-dashboard-api-nz2i.onrender.com` (Blueprint가 이름 끝에 `-nz2i`를 붙여요). 주소가 바뀌면 `render.yaml`의 `ALLOWED_ORIGINS`·`VITE_API_BASE_URL`·CSP `connect-src`와 `DB/prod-auth`의 Site URL을 함께 고쳐요.
 
 ### 10.3 이식 순서
 1. Supabase 운영 프로젝트 생성 → 마이그레이션 적용(테이블, RLS, 함수, Storage 버킷·정책, Realtime 발행) → Auth 설정 반영 → 보안 점검(advisor) 통과
@@ -393,3 +397,4 @@ RLS만으로는 처리할 수 없는 작업 3개만 만들어요. 모두 `authen
 | 2026-12-18 | v0.11 | §6.4 실시간 반영을 Postgres 변경 알림에서 **Broadcast(가족별 비공개 채널, 내용 없는 신호)**로 변경: 삭제 알림도 받고 다른 가족 알림은 막기 위해 (WU-13, 사용자 결정) |
 | 2026-12-18 | v0.12 | §6.3 업로드에 남은 파일 정리(2시간)와 Storage 직접 업로드 200개 제한(DB 정책) 추가 (WU-15, 사용자 결정) |
 | 2026-12-18 | v0.13 | §10.1 운영 Auth 반영을 §5.2 값만 담은 `DB/prod-auth` 설정으로 (WU-16, 사용자 결정: 개발용 값이 운영에 들어가지 않게) |
+| 2026-12-18 | v0.14 | §10.1·§10.2 Render 배포를 `render.yaml` Blueprint로, 백엔드 빌드에 `--include=dev`, 운영 주소 기록 (WU-17, 사용자 결정: MCP 정적 사이트 도구로는 보안 헤더를 넣을 수 없어서) |
