@@ -3,6 +3,17 @@
 
 export type AirGrade = 'good' | 'moderate' | 'bad' | 'very_bad'
 
+export interface DailyWeather {
+  date: string
+  temperature_max: number | null
+  temperature_min: number | null
+  precipitation_probability_max: number | null
+  precipitation_sum: number | null
+  weather_code: number | null
+  condition: string
+  description: string
+}
+
 export interface DashboardWeather {
   observed_at: string
   current: {
@@ -13,16 +24,9 @@ export interface DashboardWeather {
     condition: string
     description: string
   }
-  today: {
-    date: string
-    temperature_max: number | null
-    temperature_min: number | null
-    precipitation_probability_max: number | null
-    precipitation_sum: number | null
-    weather_code: number | null
-    condition: string
-    description: string
-  }
+  today: DailyWeather
+  // 내일 예보 (PRD B-1). 외부 응답에 없으면 null
+  tomorrow: DailyWeather | null
   umbrella: { needed: boolean; reason: string | null }
 }
 

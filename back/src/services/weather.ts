@@ -120,6 +120,17 @@ const geocodeSchema = z.object({
     .optional(),
 });
 
+export interface DailyWeather {
+  date: string;
+  temperature_max: number | null;
+  temperature_min: number | null;
+  precipitation_probability_max: number | null;
+  precipitation_sum: number | null;
+  weather_code: number | null;
+  condition: Condition;
+  description: string;
+}
+
 export interface Weather {
   observed_at: string;
   current: {
@@ -130,16 +141,9 @@ export interface Weather {
     condition: Condition;
     description: string;
   };
-  today: {
-    date: string;
-    temperature_max: number | null;
-    temperature_min: number | null;
-    precipitation_probability_max: number | null;
-    precipitation_sum: number | null;
-    weather_code: number | null;
-    condition: Condition;
-    description: string;
-  };
+  today: DailyWeather;
+  // 내일 예보 (PRD B-1). 외부 응답에 이틀째가 없으면 null.
+  tomorrow: DailyWeather | null;
   umbrella: { needed: boolean; reason: string | null };
 }
 
@@ -184,7 +188,15 @@ export function toWeather(raw: unknown): Weather {
   const c = data.current;
   const d = data.daily;
   const current = { ...codeOf(c.weather_code) };
-  const today = { ...codeOf(d.weather_code[0] ?? null) };
+  const day = (i: number): DailyWeather => ({
+    date: d.time[i],
+    temperature_max: d.temperature_2m_max[i] ?? null,
+    temperature_min: d.temperature_2m_min[i] ?? null,
+    precipitation_probability_max: d.precipitation_probability_max[i] ?? null,
+    precipitation_sum: d.precipitation_sum[i] ?? null,
+    weather_code: d.weather_code[i] ?? null,
+    ...codeOf(d.weather_code[i] ?? null),
+  });
   return {
     observed_at: c.time,
     current: {
@@ -194,15 +206,8 @@ export function toWeather(raw: unknown): Weather {
       weather_code: c.weather_code,
       ...current,
     },
-    today: {
-      date: d.time[0],
-      temperature_max: d.temperature_2m_max[0] ?? null,
-      temperature_min: d.temperature_2m_min[0] ?? null,
-      precipitation_probability_max: d.precipitation_probability_max[0] ?? null,
-      precipitation_sum: d.precipitation_sum[0] ?? null,
-      weather_code: d.weather_code[0] ?? null,
-      ...today,
-    },
+    today: day(0),
+    tomorrow: d.time.length > 1 ? day(1) : null,
     umbrella: needsUmbrella({
       probabilityMax: d.precipitation_probability_max[0] ?? null,
       precipitationSum: d.precipitation_sum[0] ?? null,
@@ -262,7 +267,7 @@ export function createWeatherService(opts: { fetcher: Fetcher; now?: () => numbe
           current: 'temperature_2m,apparent_temperature,precipitation,weather_code',
           daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
           timezone: loc.timezone,
-          forecast_days: '1',
+          forecast_days: '2', // 오늘 + 내일
         }).toString();
         return toWeather(await fetchJson(url.href, limits));
       });

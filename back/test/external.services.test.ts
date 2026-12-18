@@ -183,12 +183,33 @@ describe('날씨 (Open-Meteo)', () => {
         condition: 'rain',
         description: '비',
       },
+      tomorrow: {
+        date: '2026-12-19',
+        temperature_max: 4.2,
+        temperature_min: -4.3,
+        precipitation_probability_max: 10,
+        precipitation_sum: 0,
+        weather_code: 1,
+        condition: 'clear',
+        description: '대체로 맑음',
+      },
+      // 우산 판단은 오늘 기준이에요 (내일 비 소식은 영향 없음)
       umbrella: { needed: true, reason: '강수 확률 70%' },
     });
-    // 요청 주소: 가족 좌표·시간대
+    // 요청 주소: 가족 좌표·시간대, 오늘+내일
     const url = fake.calls[0];
     expect(url.searchParams.get('latitude')).toBe('37.5665');
     expect(url.searchParams.get('timezone')).toBe('Asia/Seoul');
+    expect(url.searchParams.get('forecast_days')).toBe('2');
+  });
+
+  it('응답에 하루치만 있으면 내일은 null', async () => {
+    const raw = JSON.parse(fixture('open-meteo-forecast.json')) as { daily: Record<string, unknown[]> };
+    for (const key of Object.keys(raw.daily)) raw.daily[key] = raw.daily[key].slice(0, 1);
+    const fake = fakeFetcher({ 'api.open-meteo.com/v1/forecast': () => json(raw) });
+    const weather = await createWeatherService({ fetcher: fake.fetcher }).forecast(seoul);
+    expect(weather.today.date).toBe('2026-12-18');
+    expect(weather.tomorrow).toBeNull();
   });
 
   it('30분 캐시: 같은 지역은 다시 부르지 않아요', async () => {

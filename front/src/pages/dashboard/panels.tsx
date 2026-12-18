@@ -10,6 +10,7 @@ import {
   shortTime,
   weekdayLabel,
   zonedParts,
+  type DailyWeather,
   type Dashboard,
   type DashboardKid,
   type DashboardMember,
@@ -82,11 +83,8 @@ export function WeatherPart({ data }: { data: Dashboard }) {
             <span className="weather-temp">{formatTemp(weather.current.temperature)}</span>
             <span className="weather-desc">{weather.current.description}</span>
           </div>
-          <div className="weather-today">
-            오늘 {weather.today.description} · 최저 {formatTemp(weather.today.temperature_min)} / 최고{' '}
-            {formatTemp(weather.today.temperature_max)}
-            {weather.today.precipitation_probability_max !== null && ` · 비 ${weather.today.precipitation_probability_max}%`}
-          </div>
+          <DayForecast label="오늘" day={weather.today} />
+          {weather.tomorrow && <DayForecast label="내일" day={weather.tomorrow} />}
           {weather.umbrella.needed && <div className="umbrella">☂ 우산 챙기기</div>}
         </div>
       ) : (
@@ -105,6 +103,19 @@ export function WeatherPart({ data }: { data: Dashboard }) {
         </div>
       )}
       <PartErrors errors={errors.map((e) => ({ ...e, label: e.label ?? partLabel(e.part) }))} />
+    </div>
+  )
+}
+
+// "오늘 비 -2°/6° 비 70%" 한 줄
+function DayForecast({ label, day }: { label: string; day: DailyWeather }) {
+  return (
+    <div className="weather-day">
+      <strong className="weather-day-label">{label}</strong> {day.description}{' '}
+      <span className="weather-day-temp">
+        {formatTemp(day.temperature_min)} / {formatTemp(day.temperature_max)}
+      </span>
+      {day.precipitation_probability_max !== null && ` · 비 ${day.precipitation_probability_max}%`}
     </div>
   )
 }

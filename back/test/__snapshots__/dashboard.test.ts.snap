@@ -334,6 +334,16 @@ exports[`샘플 데이터 스냅숏 > 2026-12-18(금)의 응답 전체가 기대
       "temperature_min": -1.8,
       "weather_code": 61,
     },
+    "tomorrow": {
+      "condition": "clear",
+      "date": "2026-12-19",
+      "description": "대체로 맑음",
+      "precipitation_probability_max": 10,
+      "precipitation_sum": 0,
+      "temperature_max": 4.2,
+      "temperature_min": -4.3,
+      "weather_code": 1,
+    },
     "umbrella": {
       "needed": true,
       "reason": "강수 확률 70%",
